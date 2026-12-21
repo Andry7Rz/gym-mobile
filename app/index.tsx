@@ -1,40 +1,48 @@
-import { useState } from 'react';
-import { Text, View } from 'react-native';
-import { Badge } from '../src/components/ui/Badge';
-import { Button } from '../src/components/ui/Button';
-import { Card } from '../src/components/ui/Card';
-import { Input } from '../src/components/ui/Input';
+import { ActivityIndicator, Text, View } from 'react-native';
+import { Redirect } from 'expo-router';
 import { ScreenContainer } from '../src/components/ui/ScreenContainer';
+import { useAuthStore } from '../src/store/auth.store';
+import { useThemeColors } from '../src/store/theme.store';
+import { hasCompletedProfile } from '../src/types/auth.types';
 
-export default function DesignSystemPreview() {
-  const [value, setValue] = useState('');
+export default function IndexScreen() {
+  const user = useAuthStore((state) => state.user);
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const isLoading = useAuthStore((state) => state.isLoading);
+  const themeColors = useThemeColors();
 
-  return (
-    <ScreenContainer scroll>
-      <Text className="mb-1 text-3xl font-bold text-primary">Gym Mobile</Text>
-      <Text className="mb-6 text-base text-secondary">Design System · verificación base</Text>
-
-      <Card className="mb-4 gap-3">
-        <View className="flex-row items-center justify-between">
-          <Text className="text-lg font-semibold text-primary">Press de banca</Text>
-          <Badge label="Activo" tone="success" />
+  if (isLoading) {
+    return (
+      <ScreenContainer>
+        <View className="flex-1 items-center justify-center gap-3">
+          <ActivityIndicator size="large" color={themeColors.accent} />
+          <Text className="text-sm text-secondary dark:text-dark-secondary">
+            Cargando sesión...
+          </Text>
         </View>
-        <Text className="text-sm text-secondary">Última sesión</Text>
-        <Text className="text-2xl font-bold text-primary" style={{ fontVariant: ['tabular-nums'] }}>
-          82.5 kg × 8
-        </Text>
-      </Card>
+      </ScreenContainer>
+    );
+  }
 
-      <View className="gap-4">
-        <Input
-          label="Peso (kg)"
-          placeholder="0.0"
-          keyboardType="decimal-pad"
-          value={value}
-          onChangeText={setValue}
-        />
-        <Button title="Continuar" onPress={() => undefined} />
-      </View>
-    </ScreenContainer>
-  );
+  if (!isAuthenticated || !user) {
+    return <Redirect href="/(auth)/welcome" />;
+  }
+
+  if (!hasCompletedProfile(user)) {
+    return (
+      <Redirect
+        href={
+          user.role_code === 'TRN'
+            ? '/(auth)/complete-profile/specialty'
+            : '/(auth)/complete-profile/goal'
+        }
+      />
+    );
+  }
+
+  if (user.role_code === 'CLI') {
+    return <Redirect href="/(client)" />;
+  }
+
+  return <Redirect href="/(trainer)" />;
 }

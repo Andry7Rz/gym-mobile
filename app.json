@@ -1,17 +1,17 @@
 ﻿{
     "expo":  {
-                 "name":  "gym-mobile",
+                 "name":  "GymLab",
                  "slug":  "gym-mobile",
                  "version":  "1.0.0",
                  "orientation":  "portrait",
                  "icon":  "./assets/icon.png",
-                 "userInterfaceStyle":  "dark",
+                 "userInterfaceStyle":  "automatic",
                  "ios":  {
                              "supportsTablet":  true
                          },
                  "android":  {
                                  "adaptiveIcon":  {
-                                                      "backgroundColor":  "#0A0C10",
+                                                      "backgroundColor":  "#F8FAFC",
                                                       "foregroundImage":  "./assets/android-icon-foreground.png",
                                                       "backgroundImage":  "./assets/android-icon-background.png",
                                                       "monochromeImage":  "./assets/android-icon-monochrome.png"
@@ -28,6 +28,6 @@
                                  "expo-status-bar"
                              ],
                  "scheme":  "gymmobile",
-                 "backgroundColor":  "#0A0C10"
+                 "backgroundColor":  "#F8FAFC"
              }
 }

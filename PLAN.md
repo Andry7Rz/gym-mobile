@@ -7,12 +7,12 @@
 - [ ] Verificación en Android e iOS con Expo Go
 
 ## Fase 2 — Cliente HTTP, Auth y pantallas `(auth)`
-- [ ] Cliente Axios con interceptores JWT, 401 (logout) y 429 (rate limit)
-- [ ] Auth store (Zustand + `expo-secure-store`), redirección por rol
-- [ ] Login
-- [ ] Register
-- [ ] Recover Password
-- [ ] Completar Perfil
+- [x] Cliente Axios con interceptores JWT, 401 (logout) y 429 (rate limit)
+- [x] Auth store (Zustand + `expo-secure-store`), redirección por rol
+- [x] Login
+- [x] Register
+- [x] Recover Password
+- [x] Completar Perfil
 
 ## Fase 3 — Flujo Cliente `(client)`
 - [ ] Rutina activa / código `COACH-XXXX`

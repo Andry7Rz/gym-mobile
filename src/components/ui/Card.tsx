@@ -3,11 +3,15 @@ import { View, ViewProps } from 'react-native';
 
 type Props = ViewProps & {
   children: ReactNode;
+  className?: string;
 };
 
-export function Card({ children, className = '', ...rest }: Props & { className?: string }) {
+export function Card({ children, className = '', ...rest }: Props) {
   return (
-    <View className={`rounded-lg border border-border bg-card p-4 ${className}`} {...rest}>
+    <View
+      className={`rounded-lg border border-border bg-card p-4 dark:border-dark-border dark:bg-dark-card ${className}`}
+      {...rest}
+    >
       {children}
     </View>
   );

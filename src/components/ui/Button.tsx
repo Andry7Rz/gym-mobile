@@ -1,38 +1,77 @@
-import { ActivityIndicator, Pressable, PressableProps, Text } from 'react-native';
+import { ActivityIndicator, Pressable, PressableProps, Text, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { useThemeColors } from '../../store/theme.store';
 
-type Variant = 'primary' | 'secondary' | 'danger';
+type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
 
 type Props = Omit<PressableProps, 'children'> & {
   title: string;
   variant?: Variant;
   loading?: boolean;
+  haptic?: boolean;
+  className?: string;
 };
 
 const containerStyles: Record<Variant, string> = {
-  primary: 'bg-accent',
-  secondary: 'bg-card border border-border',
+  primary: 'bg-accent dark:bg-dark-accent',
+  secondary:
+    'bg-card dark:bg-dark-card border border-border dark:border-dark-border',
   danger: 'bg-danger',
+  ghost: 'bg-transparent',
 };
 
 const textStyles: Record<Variant, string> = {
-  primary: 'text-background',
-  secondary: 'text-primary',
-  danger: 'text-primary',
+  primary: 'text-white dark:text-dark-background',
+  secondary: 'text-primary dark:text-dark-primary',
+  danger: 'text-white',
+  ghost: 'text-accent dark:text-dark-accent',
 };
 
-export function Button({ title, variant = 'primary', loading = false, disabled, ...rest }: Props) {
+export function Button({
+  title,
+  variant = 'primary',
+  loading = false,
+  haptic = false,
+  disabled,
+  onPress,
+  className = '',
+  ...rest
+}: Props) {
+  const themeColors = useThemeColors();
   const isDisabled = disabled || loading;
+
+  const spinnerColor =
+    variant === 'primary'
+      ? themeColors.accentForeground
+      : variant === 'danger'
+        ? '#FFFFFF'
+        : variant === 'ghost'
+          ? themeColors.accent
+          : themeColors.textPrimary;
+
+  const handlePress: PressableProps['onPress'] = (event) => {
+    if (haptic) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+    }
+    onPress?.(event);
+  };
+
   return (
     <Pressable
       accessibilityRole="button"
       disabled={isDisabled}
-      className={`min-h-[48px] flex-row items-center justify-center rounded-lg px-4 active:opacity-80 ${containerStyles[variant]} ${isDisabled ? 'opacity-50' : ''}`}
+      onPress={handlePress}
+      className={`min-h-[52px] flex-row items-center justify-center rounded-xl px-5 active:opacity-85 ${containerStyles[variant]} ${isDisabled ? 'opacity-50' : ''} ${className}`}
       {...rest}
     >
       {loading ? (
-        <ActivityIndicator color={variant === 'primary' ? '#0A0C10' : '#F8FAFC'} />
+        <ActivityIndicator color={spinnerColor} />
       ) : (
-        <Text className={`text-base font-semibold ${textStyles[variant]}`}>{title}</Text>
+        <View className="flex-row items-center gap-2">
+          <Text className={`text-base font-semibold tracking-tight ${textStyles[variant]}`}>
+            {title}
+          </Text>
+        </View>
       )}
     </Pressable>
   );
