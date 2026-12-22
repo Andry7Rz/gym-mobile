@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, ScrollViewProps, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 type Props = {
@@ -9,6 +9,7 @@ type Props = {
   scroll?: boolean;
   keyboardAvoiding?: boolean;
   className?: string;
+  refreshControl?: ScrollViewProps['refreshControl'];
 };
 
 export function ScreenContainer({
@@ -18,6 +19,7 @@ export function ScreenContainer({
   scroll = false,
   keyboardAvoiding = false,
   className = '',
+  refreshControl,
 }: Props) {
   const body = scroll ? (
     <ScrollView
@@ -25,6 +27,7 @@ export function ScreenContainer({
       contentContainerClassName={`flex-grow px-5 py-5 ${className}`}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
+      refreshControl={refreshControl}
     >
       {children}
     </ScrollView>

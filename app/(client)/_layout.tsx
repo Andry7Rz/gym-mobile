@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import { Dumbbell, Sparkles, TrendingUp, User } from 'lucide-react-native';
+import { Dumbbell, House, Sparkles, User } from 'lucide-react-native';
 import { useThemeColors } from '../../src/store/theme.store';
 
 export default function ClientTabsLayout() {
@@ -31,15 +31,15 @@ export default function ClientTabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Hoy',
-          tabBarIcon: ({ color, size }) => <Dumbbell size={size} color={color} />,
+          title: 'Inicio',
+          tabBarIcon: ({ color, size }) => <House size={size} color={color} />,
         }}
       />
       <Tabs.Screen
-        name="progress"
+        name="workouts"
         options={{
-          title: 'Progreso',
-          tabBarIcon: ({ color, size }) => <TrendingUp size={size} color={color} />,
+          title: 'Entreno',
+          tabBarIcon: ({ color, size }) => <Dumbbell size={size} color={color} />,
         }}
       />
       <Tabs.Screen
@@ -56,6 +56,9 @@ export default function ClientTabsLayout() {
           tabBarIcon: ({ color, size }) => <User size={size} color={color} />,
         }}
       />
+      <Tabs.Screen name="progress" options={{ href: null }} />
+      <Tabs.Screen name="find-trainer" options={{ href: null }} />
+      <Tabs.Screen name="ai-coach-setup" options={{ href: null }} />
     </Tabs>
   );
 }
