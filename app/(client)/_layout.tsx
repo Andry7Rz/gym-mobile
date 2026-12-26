@@ -56,6 +56,7 @@ export default function ClientTabsLayout() {
           tabBarIcon: ({ color, size }) => <User size={size} color={color} />,
         }}
       />
+      <Tabs.Screen name="exercise/[id]" options={{ href: null }} />
       <Tabs.Screen name="progress" options={{ href: null }} />
       <Tabs.Screen name="find-trainer" options={{ href: null }} />
       <Tabs.Screen name="ai-coach-setup" options={{ href: null }} />

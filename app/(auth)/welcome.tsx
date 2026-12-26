@@ -1,4 +1,4 @@
-import { ImageBackground, Pressable, Text, View } from 'react-native';
+﻿import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Dumbbell } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -8,7 +8,7 @@ import { useOnboardingStore } from '../../src/store/onboarding.store';
 import { useThemeColors, useThemeStore } from '../../src/store/theme.store';
 
 // Cuando agregues tu imagen local en assets/images/welcome-bg.jpg,
-// reemplaza la línea de abajo por:
+// reemplaza la lÃ­nea de abajo por:
 // const WELCOME_BG = require('../../assets/images/welcome-bg.jpg');
 const WELCOME_BG = {
   uri: 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1400&q=80',
@@ -29,12 +29,8 @@ export default function WelcomeScreen() {
   };
 
   return (
-    <ImageBackground
-      source={WELCOME_BG}
-      resizeMode="cover"
-      blurRadius={6}
-      className="flex-1 bg-background dark:bg-dark-background"
-    >
+    <View className="flex-1 bg-background dark:bg-dark-background">
+      <Image source={WELCOME_BG} resizeMode="cover" blurRadius={6} style={StyleSheet.absoluteFill} />
       <View
         className="flex-1"
         style={{
@@ -62,7 +58,7 @@ export default function WelcomeScreen() {
                 numberOfLines={1}
                 className="text-base font-medium text-secondary dark:text-dark-secondary"
               >
-                Tu entrenamiento, medido con precisión.
+                Tu entrenamiento, medido con precisiÃ³n.
               </Text>
             </View>
 
@@ -82,6 +78,6 @@ export default function WelcomeScreen() {
           </View>
         </SafeAreaView>
       </View>
-    </ImageBackground>
+    </View>
   );
 }

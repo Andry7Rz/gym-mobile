@@ -23,7 +23,7 @@ import { useOnboardingStore } from '../../../src/store/onboarding.store';
 import { useThemeColors } from '../../../src/store/theme.store';
 import { Gender } from '../../../src/types/auth.types';
 
-const MONTH_OPTIONS: ReadonlyArray<WheelOption<number>> = [
+const MONTH_OPTIONS: readonly WheelOption<number>[] = [
   { value: 1, label: 'ene' },
   { value: 2, label: 'feb' },
   { value: 3, label: 'mar' },
@@ -42,7 +42,7 @@ const CURRENT_YEAR = new Date().getFullYear();
 const MAX_BIRTH_YEAR = CURRENT_YEAR - 13;
 const MIN_BIRTH_YEAR = 1940;
 
-const YEAR_OPTIONS: ReadonlyArray<WheelOption<number>> = Array.from(
+const YEAR_OPTIONS: readonly WheelOption<number>[] = Array.from(
   { length: MAX_BIRTH_YEAR - MIN_BIRTH_YEAR + 1 },
   (_, index) => {
     const year = MAX_BIRTH_YEAR - index;
@@ -50,11 +50,11 @@ const YEAR_OPTIONS: ReadonlyArray<WheelOption<number>> = Array.from(
   },
 );
 
-const GENDER_OPTIONS: Array<{
+const GENDER_OPTIONS: {
   value: Gender;
   title: string;
   description: string;
-}> = [
+}[] = [
   { value: 'MALE', title: 'Masculino', description: 'Referencias fisiológicas masculinas' },
   { value: 'FEMALE', title: 'Femenino', description: 'Referencias fisiológicas femeninas' },
   { value: 'OTHER', title: 'Otro / Prefiero no decir', description: 'Sin preferencia específica' },
@@ -113,7 +113,7 @@ export default function RegisterStep3BasicsScreen() {
     },
   });
 
-  const dayOptions = useMemo<ReadonlyArray<WheelOption<number>>>(() => {
+  const dayOptions = useMemo<readonly WheelOption<number>[]>(() => {
     const maxDays = getDaysInMonth(birthYear, birthMonth);
     return Array.from({ length: maxDays }, (_, index) => {
       const day = index + 1;

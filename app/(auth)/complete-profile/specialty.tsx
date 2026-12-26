@@ -11,11 +11,11 @@ import { useOnboardingStore } from '../../../src/store/onboarding.store';
 import { useThemeColors } from '../../../src/store/theme.store';
 import { TrainerSpecialty } from '../../../src/types/auth.types';
 
-const SPECIALTY_OPTIONS: Array<{
+const SPECIALTY_OPTIONS: {
   value: TrainerSpecialty;
   title: string;
   description: string;
-}> = [
+}[] = [
   {
     value: 'HYPERTROPHY',
     title: 'Hipertrofia',

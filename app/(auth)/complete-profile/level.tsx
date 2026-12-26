@@ -10,11 +10,11 @@ import { useOnboardingStore } from '../../../src/store/onboarding.store';
 import { useThemeColors } from '../../../src/store/theme.store';
 import { ExperienceLevel } from '../../../src/types/auth.types';
 
-const LEVEL_OPTIONS: Array<{
+const LEVEL_OPTIONS: {
   value: ExperienceLevel;
   title: string;
   description: string;
-}> = [
+}[] = [
   {
     value: 'BEGINNER',
     title: 'Principiante',

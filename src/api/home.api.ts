@@ -1,4 +1,4 @@
-import axios from 'axios';
+import { isAxiosError } from 'axios';
 import { apiClient } from './client';
 import {
   ActiveAssignment,
@@ -39,7 +39,7 @@ function unwrap(raw: unknown): unknown {
 }
 
 function isNotFound(error: unknown): boolean {
-  return axios.isAxiosError(error) && error.response?.status === 404;
+  return isAxiosError(error) && error.response?.status === 404;
 }
 
 async function safeGet(url: string): Promise<unknown | null> {

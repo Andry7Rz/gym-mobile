@@ -11,11 +11,11 @@ import { useOnboardingStore } from '../../../src/store/onboarding.store';
 import { useThemeColors } from '../../../src/store/theme.store';
 import { PrimaryGoal } from '../../../src/types/auth.types';
 
-const GOAL_OPTIONS: Array<{
+const GOAL_OPTIONS: {
   value: PrimaryGoal;
   title: string;
   description: string;
-}> = [
+}[] = [
   {
     value: 'HYPERTROPHY',
     title: 'Hipertrofia muscular',

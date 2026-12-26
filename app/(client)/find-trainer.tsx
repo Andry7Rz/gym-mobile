@@ -1,9 +1,8 @@
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
 import { ArrowLeft, Clock, Sparkles } from 'lucide-react-native';
-import { Pressable } from 'react-native';
 import { useState } from 'react';
 import { extractApiErrorMessage } from '../../src/api/client';
 import { useRequestTrainer } from '../../src/api/home.queries';

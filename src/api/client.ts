@@ -1,9 +1,9 @@
-import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
+import { AxiosError, InternalAxiosRequestConfig, create, isAxiosError } from 'axios';
 import * as SecureStore from 'expo-secure-store';
 
 export const TOKEN_KEY = 'auth_token';
 
-export const apiClient = axios.create({
+export const apiClient = create({
   baseURL: process.env.EXPO_PUBLIC_API_URL,
   timeout: 15000,
   headers: { 'Content-Type': 'application/json' },
@@ -96,7 +96,7 @@ function extractRetryAfterSeconds(error: AxiosError): number | null {
 }
 
 export function extractApiErrorMessage(error: unknown): string {
-  if (axios.isAxiosError(error)) {
+  if (isAxiosError(error)) {
     const status = error.response?.status;
     const data: unknown = error.response?.data;
 

@@ -15,7 +15,7 @@ export interface WheelOption<T extends string | number> {
 }
 
 type Props<T extends string | number> = {
-  options: ReadonlyArray<WheelOption<T>>;
+  options: readonly WheelOption<T>[];
   value: T;
   onChange: (value: T) => void;
   itemHeight?: number;

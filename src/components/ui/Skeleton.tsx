@@ -1,10 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, DimensionValue, View } from 'react-native';
 
 type Props = { width?: DimensionValue; height?: number; className?: string };
 
 export function Skeleton({ width = '100%', height = 16, className = '' }: Props) {
-  const opacity = useRef(new Animated.Value(0.45)).current;
+  const [opacity] = useState(() => new Animated.Value(0.45));
 
   useEffect(() => {
     const loop = Animated.loop(

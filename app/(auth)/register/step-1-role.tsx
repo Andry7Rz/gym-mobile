@@ -9,11 +9,11 @@ import { SelectCard } from '../../../src/components/ui/SelectCard';
 import { RegisterRole, useOnboardingStore } from '../../../src/store/onboarding.store';
 import { useThemeColors } from '../../../src/store/theme.store';
 
-const ROLE_OPTIONS: Array<{
+const ROLE_OPTIONS: {
   value: RegisterRole;
   title: string;
   description: string;
-}> = [
+}[] = [
   {
     value: 'CLI',
     title: 'Soy Cliente',

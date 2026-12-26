@@ -1,7 +1,7 @@
 import { Text, View } from 'react-native';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Check, Circle } from 'lucide-react-native';
 import { Button } from '../../../src/components/ui/Button';
 import { Input } from '../../../src/components/ui/Input';
@@ -87,7 +87,6 @@ export default function RegisterStep2AccountScreen() {
   const {
     control,
     handleSubmit,
-    watch,
     formState: { errors },
   } = useForm<RegisterAccountFormValues>({
     resolver: zodResolver(registerAccountSchema),
@@ -99,7 +98,7 @@ export default function RegisterStep2AccountScreen() {
     },
   });
 
-  const passwordValue = watch('password');
+  const passwordValue = useWatch({ control, name: 'password' });
 
   const onSubmit = (values: RegisterAccountFormValues) => {
     updateRegisterDraft({
