@@ -1,4 +1,4 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { AlertTriangle, CheckCircle2, CreditCard, Wallet } from 'lucide-react-native';
 import { EmptyState } from '../../src/components/ui/EmptyState';
 import { ScreenContainer } from '../../src/components/ui/ScreenContainer';
@@ -24,14 +24,12 @@ export default function TrainerSubscriptionsScreen() {
         </View>
         <StatCard label="Ingresos del mes" value="--" icon={<Wallet size={18} color={c.accent} />} />
 
-        <View className="gap-3">
-          <Text className="text-lg font-bold text-primary dark:text-dark-primary">Suscripciones</Text>
-          <EmptyState
-            icon={<CreditCard size={28} color={c.accent} />}
-            title="Sin suscripciones activas"
-            description="Cuando tus clientes se suscriban verás aquí su estado de pago y próximos vencimientos."
-          />
-        </View>
+        <EmptyState
+          heading="Suscripciones"
+          icon={<CreditCard size={28} color={c.accent} />}
+          title="Sin suscripciones activas"
+          description="Cuando tus clientes se suscriban verás aquí su estado de pago y próximos vencimientos."
+        />
       </View>
     </ScreenContainer>
   );

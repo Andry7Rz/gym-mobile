@@ -1,5 +1,6 @@
 import { Pressable, Share, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import { router } from 'expo-router';
 import { Inbox, Share2, UserCheck, UserPlus, Users } from 'lucide-react-native';
 import { Avatar } from '../../src/components/ui/Avatar';
 import { Badge } from '../../src/components/ui/Badge';
@@ -32,7 +33,19 @@ export default function TrainerClientsScreen() {
         eyebrow="Panel del entrenador"
         title={user ? `Hola, ${user.first_name}` : 'Clientes'}
         subtitle="Gestiona tus clientes y solicitudes."
-        right={<Avatar name={fullName} size={48} />}
+        right={
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Ir al perfil"
+            onPress={() => {
+              Haptics.selectionAsync().catch(() => undefined);
+              router.push('/(trainer)/profile');
+            }}
+            className="active:opacity-80"
+          >
+            <Avatar name={fullName} size={48} />
+          </Pressable>
+        }
       />
 
       <View className="gap-5">

@@ -6,11 +6,17 @@ type Props = {
   title: string;
   description: string;
   action?: ReactNode;
+  heading?: string;
 };
 
-export function EmptyState({ icon, title, description, action }: Props) {
+export function EmptyState({ icon, title, description, action, heading }: Props) {
   return (
     <View className="items-center gap-4 rounded-2xl border border-dashed border-border px-6 py-10 dark:border-dark-border">
+      {heading ? (
+        <Text className="self-start text-xs font-semibold uppercase tracking-wider text-secondary dark:text-dark-secondary">
+          {heading}
+        </Text>
+      ) : null}
       <View className="h-16 w-16 items-center justify-center rounded-2xl bg-accent/10 dark:bg-dark-accent/15">
         {icon}
       </View>
