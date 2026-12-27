@@ -9,7 +9,7 @@ type Props = ViewProps & {
 export function Card({ children, className = '', ...rest }: Props) {
   return (
     <View
-      className={`rounded-lg border border-border bg-card p-4 dark:border-dark-border dark:bg-dark-card ${className}`}
+      className={`rounded-2xl border border-border bg-card p-4 dark:border-dark-border dark:bg-dark-card ${className}`}
       {...rest}
     >
       {children}

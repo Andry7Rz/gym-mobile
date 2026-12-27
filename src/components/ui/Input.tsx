@@ -48,10 +48,10 @@ export function Input({
   return (
     <View className="gap-1.5">
       {label ? (
-        <Text className="text-sm font-medium text-primary dark:text-dark-primary">{label}</Text>
+        <Text className="text-sm font-semibold text-primary dark:text-dark-primary">{label}</Text>
       ) : null}
       <View
-        className={`min-h-[52px] flex-row items-center rounded-xl border-[1.5px] bg-card dark:bg-dark-card ${borderClass}`}
+        className={`min-h-[56px] flex-row items-center rounded-2xl border-[1.5px] bg-card dark:bg-dark-card ${borderClass}`}
       >
         <TextInput
           placeholderTextColor={themeColors.textSecondary}
@@ -62,7 +62,7 @@ export function Input({
           onFocus={handleFocus}
           onBlur={handleBlur}
           className={`flex-1 px-4 text-base text-primary dark:text-dark-primary ${
-            multiline ? 'min-h-[108px] py-3.5' : 'min-h-[52px]'
+            multiline ? 'min-h-[108px] py-3.5' : 'min-h-[56px]'
           } ${className}`}
           {...rest}
         />

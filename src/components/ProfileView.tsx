@@ -14,6 +14,8 @@ import {
   TrainerSpecialty,
 } from '../types/auth.types';
 import { Badge } from './ui/Badge';
+import { Avatar } from './ui/Avatar';
+import { ScreenHeader } from './ui/ScreenHeader';
 import { Button } from './ui/Button';
 import { Card } from './ui/Card';
 import { ScreenContainer } from './ui/ScreenContainer';
@@ -97,12 +99,11 @@ export function ProfileView() {
 
   return (
     <ScreenContainer scroll>
-      <View className="mb-5 gap-1">
-        <Text className="text-2xl font-bold text-primary dark:text-dark-primary">Perfil</Text>
-        <Text className="text-sm text-secondary dark:text-dark-secondary">
-          Información de tu cuenta y preferencias de la aplicación.
-        </Text>
-      </View>
+      <ScreenHeader
+        eyebrow="Cuenta"
+        title="Perfil"
+        subtitle="Tu información y preferencias de la app."
+      />
 
       {isLoading && !user ? (
         <View className="items-center justify-center py-12">
@@ -124,20 +125,19 @@ export function ProfileView() {
 
       {user ? (
         <View className="gap-4">
-          <Card className="gap-3">
-            <View className="flex-row items-start justify-between gap-3">
-              <View className="flex-1 gap-0.5">
-                <Text className="text-xl font-bold text-primary dark:text-dark-primary">
-                  {user.first_name} {user.last_name}
-                </Text>
-                <Text className="text-sm text-secondary dark:text-dark-secondary">
-                  {user.email}
-                </Text>
-              </View>
-              <Badge label={ROLE_LABELS[user.role_code]} tone="accent" />
+          <Card className="items-center gap-4 py-6">
+            <Avatar name={`${user.first_name} ${user.last_name}`} size={84} />
+            <View className="items-center gap-1">
+              <Text className="text-2xl font-bold tracking-tight text-primary dark:text-dark-primary">
+                {user.first_name} {user.last_name}
+              </Text>
+              <Text className="text-sm text-secondary dark:text-dark-secondary">
+                {user.email}
+              </Text>
             </View>
+            <Badge label={ROLE_LABELS[user.role_code]} tone="accent" />
 
-            <View className="mt-1">
+            <View className="mt-1 w-full self-stretch">
               {user.birth_date ? (
                 <InfoRow
                   label="Fecha de nacimiento"

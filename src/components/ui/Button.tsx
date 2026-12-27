@@ -21,7 +21,7 @@ const containerStyles: Record<Variant, string> = {
 };
 
 const textStyles: Record<Variant, string> = {
-  primary: 'text-white dark:text-dark-background',
+  primary: 'text-white dark:text-white',
   secondary: 'text-primary dark:text-dark-primary',
   danger: 'text-white',
   ghost: 'text-accent dark:text-dark-accent',
@@ -61,14 +61,14 @@ export function Button({
       accessibilityRole="button"
       disabled={isDisabled}
       onPress={handlePress}
-      className={`min-h-[52px] flex-row items-center justify-center rounded-xl px-5 active:opacity-85 ${containerStyles[variant]} ${isDisabled ? 'opacity-50' : ''} ${className}`}
+      className={`min-h-[56px] flex-row items-center justify-center rounded-2xl px-6 active:scale-[0.98] active:opacity-90 ${containerStyles[variant]} ${isDisabled ? 'opacity-50' : ''} ${className}`}
       {...rest}
     >
       {loading ? (
         <ActivityIndicator color={spinnerColor} />
       ) : (
         <View className="flex-row items-center gap-2">
-          <Text className={`text-base font-semibold tracking-tight ${textStyles[variant]}`}>
+          <Text className={`text-base font-bold tracking-tight ${textStyles[variant]}`}>
             {title}
           </Text>
         </View>

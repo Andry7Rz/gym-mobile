@@ -1,33 +1,13 @@
 import { Tabs } from 'expo-router';
 import { Dumbbell, House, Sparkles, User } from 'lucide-react-native';
+import { getTabScreenOptions, tabHaptics } from '../../src/components/ui/tabScreenOptions';
 import { useThemeColors } from '../../src/store/theme.store';
 
 export default function ClientTabsLayout() {
   const themeColors = useThemeColors();
 
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: themeColors.accent,
-        tabBarInactiveTintColor: themeColors.textSecondary,
-        tabBarStyle: {
-          backgroundColor: themeColors.card,
-          borderTopColor: themeColors.border,
-          borderTopWidth: 1,
-          height: 64,
-          paddingBottom: 8,
-          paddingTop: 6,
-        },
-        tabBarLabelStyle: {
-          fontSize: 12,
-          fontWeight: '600',
-        },
-        sceneStyle: {
-          backgroundColor: themeColors.background,
-        },
-      }}
-    >
+    <Tabs screenOptions={getTabScreenOptions(themeColors)} screenListeners={tabHaptics}>
       <Tabs.Screen
         name="index"
         options={{

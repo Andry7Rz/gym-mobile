@@ -42,7 +42,7 @@ export function WeekStrip({ sessionDates }: Props) {
               <Text
                 style={{ fontVariant: ['tabular-nums'] }}
                 className={`text-sm font-semibold ${
-                  isDone ? 'text-white dark:text-dark-background' : 'text-secondary dark:text-dark-secondary'
+                  isDone ? 'text-white dark:text-white' : 'text-secondary dark:text-dark-secondary'
                 }`}
               >
                 {d.getDate()}

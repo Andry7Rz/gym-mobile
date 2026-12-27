@@ -3,7 +3,7 @@ import { Pressable, RefreshControl, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useQueryClient } from '@tanstack/react-query';
-import { Activity, ChevronRight, Flame, Plus, Scale, Sparkles, Trophy } from 'lucide-react-native';
+import { Activity, ChevronRight, Flame, Play, Plus, Scale, Sparkles, Trophy } from 'lucide-react-native';
 import {
   useActiveAssignment,
   useClientAnalytics,
@@ -13,6 +13,7 @@ import {
 import { ProgressRing } from '../../src/components/home/ProgressRing';
 import { WeekStrip } from '../../src/components/home/WeekStrip';
 import { WeightModal } from '../../src/components/home/WeightModal';
+import { Avatar } from '../../src/components/ui/Avatar';
 import { Badge } from '../../src/components/ui/Badge';
 import { Button } from '../../src/components/ui/Button';
 import { Card } from '../../src/components/ui/Card';
@@ -50,7 +51,7 @@ function Tile({ title, icon, children, action }: TileProps) {
     <Pressable
       accessibilityRole="button"
       onPress={goProgress}
-      className="aspect-square flex-1 justify-between rounded-lg border border-border bg-card p-4 active:opacity-85 dark:border-dark-border dark:bg-dark-card"
+      className="aspect-square flex-1 justify-between rounded-2xl border border-border bg-card p-4 active:opacity-85 dark:border-dark-border dark:bg-dark-card"
     >
       <View className="flex-row items-center justify-between">
         <View className="flex-row items-center gap-1.5">
@@ -115,16 +116,33 @@ export default function ClientHomeScreen() {
     >
       {/* 1. Encabezado + racha */}
       <View className="gap-4">
-        <View className="gap-0.5">
-          <Text className="text-2xl font-bold text-primary dark:text-dark-primary">
-            Hola{user ? `, ${user.first_name}` : ''}
-          </Text>
-          <Text className="text-sm text-secondary dark:text-dark-secondary">{todayLabel()}</Text>
+        <View className="flex-row items-center justify-between gap-3">
+          <View className="flex-1 gap-0.5">
+            <Text className="text-sm font-medium text-secondary dark:text-dark-secondary">{todayLabel()}</Text>
+            <Text className="text-3xl font-bold tracking-tight text-primary dark:text-dark-primary">
+              Hola{user ? `, ${user.first_name}` : ''}
+            </Text>
+          </View>
+          {user ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Ir al perfil"
+              onPress={() => {
+                Haptics.selectionAsync().catch(() => undefined);
+                router.push('/(client)/profile');
+              }}
+              className="active:opacity-80"
+            >
+              <Avatar name={`${user.first_name} ${user.last_name}`} size={48} />
+            </Pressable>
+          ) : null}
         </View>
         {analytics.isLoading ? (
           <Skeleton height={64} />
         ) : (
-          <WeekStrip sessionDates={a?.sessionDates ?? []} />
+          <Card className="py-4">
+            <WeekStrip sessionDates={a?.sessionDates ?? []} />
+          </Card>
         )}
       </View>
 
@@ -136,32 +154,43 @@ export default function ClientHomeScreen() {
           <Skeleton height={52} />
         </Card>
       ) : assignment.data ? (
-        <Card className="gap-4">
+        <View className="gap-5 rounded-3xl bg-accent p-5 dark:bg-dark-accent">
           <View className="flex-row items-center justify-between">
-            <Text className="text-xs font-semibold uppercase tracking-wide text-secondary dark:text-dark-secondary">
+            <Text className="text-xs font-bold uppercase tracking-wider text-white/80 dark:text-white/70">
               Tu rutina de hoy
             </Text>
-            {assignment.data.dayLabel ? dayChip(assignment.data.dayLabel) : null}
+            {assignment.data.dayLabel ? (
+              <View className="rounded-full bg-white/20 px-3 py-1 dark:bg-white/20">
+                <Text className="text-xs font-bold text-white dark:text-white">
+                  {assignment.data.dayLabel}
+                </Text>
+              </View>
+            ) : null}
           </View>
           <View className="gap-1">
-            <Text className="text-xl font-bold text-primary dark:text-dark-primary">
+            <Text className="text-3xl font-extrabold tracking-tight text-white dark:text-white">
               {assignment.data.routineName}
             </Text>
             {assignment.data.exerciseCount !== null ? (
-              <Text style={TAB_NUM} className="text-sm text-secondary dark:text-dark-secondary">
+              <Text style={TAB_NUM} className="text-base text-white/85 dark:text-white/75">
                 {assignment.data.exerciseCount} ejercicios
               </Text>
             ) : null}
           </View>
-          <Button
-            title="Iniciar entrenamiento"
-            haptic
+          <Pressable
+            accessibilityRole="button"
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
               router.push('/(client)/workouts');
             }}
-          />
-        </Card>
+            className="min-h-[56px] flex-row items-center justify-center gap-2 rounded-2xl bg-white active:opacity-90 dark:bg-white"
+          >
+            <Play size={18} color={c.accent} fill={c.accent} />
+            <Text className="text-base font-bold text-accent dark:text-dark-accent">
+              Iniciar entrenamiento
+            </Text>
+          </Pressable>
+        </View>
       ) : (
         <Card className="gap-4">
           <View className="flex-row items-center gap-3">
@@ -275,7 +304,7 @@ export default function ClientHomeScreen() {
         <Card className="gap-4">
           <View className="flex-row items-center gap-3">
             <View className="h-12 w-12 items-center justify-center rounded-full bg-accent dark:bg-dark-accent">
-              <Text className="text-base font-bold text-white dark:text-dark-background">
+              <Text className="text-base font-bold text-white dark:text-white">
                 {initials(linkedTrainer.name)}
               </Text>
             </View>

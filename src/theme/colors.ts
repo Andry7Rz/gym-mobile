@@ -14,11 +14,11 @@ export interface ThemeColors {
 }
 
 export const lightColors: ThemeColors = {
-  background: '#F8FAFC',
+  background: '#EEF4FF',
   card: '#FFFFFF',
-  border: '#E2E8F0',
+  border: '#D3E1FB',
   textPrimary: '#0F172A',
-  textSecondary: '#64748B',
+  textSecondary: '#5A6B88',
   accent: '#2563EB',
   accentForeground: '#FFFFFF',
   success: '#22C55E',
@@ -27,13 +27,13 @@ export const lightColors: ThemeColors = {
 };
 
 export const darkColors: ThemeColors = {
-  background: '#0A0C10',
-  card: '#131720',
-  border: '#222836',
-  textPrimary: '#F8FAFC',
-  textSecondary: '#94A3B8',
-  accent: '#22C55E',
-  accentForeground: '#0A0C10',
+  background: '#0A1224',
+  card: '#111C36',
+  border: '#1F2F52',
+  textPrimary: '#F1F5FF',
+  textSecondary: '#93A4C3',
+  accent: '#3B82F6',
+  accentForeground: '#FFFFFF',
   success: '#22C55E',
   warning: '#F59E0B',
   danger: '#EF4444',
