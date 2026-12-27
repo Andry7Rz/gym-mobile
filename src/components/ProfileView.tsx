@@ -1,11 +1,10 @@
-import { ActivityIndicator, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { Moon, Sun } from 'lucide-react-native';
 import { extractApiErrorMessage } from '../api/client';
 import { getMyProfileApi } from '../api/profile.api';
 import { useAuthStore } from '../store/auth.store';
-import { useThemeColors, useThemeStore } from '../store/theme.store';
+import { useThemeColors } from '../store/theme.store';
 import {
   ExperienceLevel,
   Gender,
@@ -16,6 +15,7 @@ import {
 import { Badge } from './ui/Badge';
 import { Avatar } from './ui/Avatar';
 import { ScreenHeader } from './ui/ScreenHeader';
+import { ThemeToggleButton } from './ui/ThemeToggleButton';
 import { Button } from './ui/Button';
 import { Card } from './ui/Card';
 import { ScreenContainer } from './ui/ScreenContainer';
@@ -79,8 +79,6 @@ export function ProfileView() {
   const queryClient = useQueryClient();
   const storeUser = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
-  const mode = useThemeStore((state) => state.mode);
-  const toggleMode = useThemeStore((state) => state.toggleMode);
   const themeColors = useThemeColors();
 
   const { data, isLoading, isError, error, refetch, isRefetching } = useQuery({
@@ -103,6 +101,7 @@ export function ProfileView() {
         eyebrow="Cuenta"
         title="Perfil"
         subtitle="Tu información y preferencias de la app."
+        right={<ThemeToggleButton />}
       />
 
       {isLoading && !user ? (
@@ -225,34 +224,6 @@ export function ProfileView() {
               </View>
             </Card>
           ) : null}
-
-          <Card>
-            <View className="flex-row items-center justify-between gap-3">
-              <View className="flex-1 flex-row items-center gap-3">
-                <View className="h-10 w-10 items-center justify-center rounded-lg bg-background dark:bg-dark-background">
-                  {mode === 'dark' ? (
-                    <Moon size={18} color={themeColors.accent} />
-                  ) : (
-                    <Sun size={18} color={themeColors.accent} />
-                  )}
-                </View>
-                <View className="flex-1">
-                  <Text className="text-base font-semibold text-primary dark:text-dark-primary">
-                    Tema oscuro
-                  </Text>
-                  <Text className="text-xs text-secondary dark:text-dark-secondary">
-                    {mode === 'dark' ? 'Modo oscuro activado' : 'Modo claro activado'}
-                  </Text>
-                </View>
-              </View>
-              <Switch
-                value={mode === 'dark'}
-                onValueChange={toggleMode}
-                trackColor={{ false: themeColors.border, true: themeColors.accent }}
-                thumbColor="#FFFFFF"
-              />
-            </View>
-          </Card>
 
           <Button
             title="Cerrar sesión"
