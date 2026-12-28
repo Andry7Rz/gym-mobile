@@ -19,7 +19,7 @@ import {
 
 const ExerciseCard = memo(function ExerciseCard({ item }: { item: Exercise }) {
   const c = useThemeColors();
-  const diff = difficultyInfo(item.difficulty);
+  const diff = difficultyInfo(item.difficulty, item.difficulty_level);
   const subtitle = [item.primary_muscle, item.equipment].filter(Boolean).join(' · ');
 
   return (
@@ -28,7 +28,13 @@ const ExerciseCard = memo(function ExerciseCard({ item }: { item: Exercise }) {
       accessibilityLabel={item.name}
       onPress={() => {
         void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-        router.push(`/(client)/exercise/${item.id}`);
+        router.push({
+          pathname: '/(client)/exercise/[id]',
+          params: {
+            id: String(item.id),
+            returnTo: '/(client)/workouts',
+          },
+        });
       }}
       className="active:opacity-70"
     >
@@ -117,7 +123,7 @@ export function ExerciseCatalog() {
   const filtered = useMemo(() => {
     const q = normalize(query);
     return (data ?? []).filter((e) => {
-      if (!matchesMuscleFilter(e.muscle_group, filter)) return false;
+      if (!matchesMuscleFilter(e, filter)) return false;
       if (!q) return true;
       return [e.name, e.primary_muscle, e.equipment].some((v) => normalize(v).includes(q));
     });

@@ -1,9 +1,11 @@
 import { Tabs } from 'expo-router';
 import { Dumbbell, House, Sparkles, User } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useThemeColors } from '../../src/store/theme.store';
 
 export default function ClientTabsLayout() {
   const themeColors = useThemeColors();
+  const insets = useSafeAreaInsets();
 
   return (
     <Tabs
@@ -15,8 +17,8 @@ export default function ClientTabsLayout() {
           backgroundColor: themeColors.card,
           borderTopColor: themeColors.border,
           borderTopWidth: 1,
-          height: 64,
-          paddingBottom: 8,
+          height: 60 + insets.bottom,
+          paddingBottom: Math.max(insets.bottom, 10),
           paddingTop: 6,
         },
         tabBarLabelStyle: {
@@ -57,9 +59,16 @@ export default function ClientTabsLayout() {
         }}
       />
       <Tabs.Screen name="exercise/[id]" options={{ href: null }} />
+      <Tabs.Screen name="routine-studio" options={{ href: null }} />
+      <Tabs.Screen name="ai-architect" options={{ href: null }} />
+      <Tabs.Screen name="routine/[id]" options={{ href: null }} />
       <Tabs.Screen name="progress" options={{ href: null }} />
       <Tabs.Screen name="find-trainer" options={{ href: null }} />
       <Tabs.Screen name="ai-coach-setup" options={{ href: null }} />
+      <Tabs.Screen
+        name="workout-session"
+        options={{ href: null, tabBarStyle: { display: 'none' } }}
+      />
     </Tabs>
   );
 }

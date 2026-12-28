@@ -8,6 +8,7 @@ export interface Exercise {
   equipment?: string | null;
   movement_pattern?: string | null;
   difficulty?: string | null;
+  difficulty_level?: string | null;
   purpose?: string | null;
   description?: string | null;
   instructions?: string | null;

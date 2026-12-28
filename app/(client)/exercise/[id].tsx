@@ -1,5 +1,6 @@
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback } from 'react';
+import { ActivityIndicator, BackHandler, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Href, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useEvent } from 'expo';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import * as Haptics from 'expo-haptics';
@@ -99,16 +100,30 @@ function SectionTitle({ children }: { children: string }) {
 
 export default function ExerciseDetailScreen() {
   const c = useThemeColors();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, returnTo } = useLocalSearchParams<{ id: string; returnTo?: string | string[] }>();
   const { data: exercise, isLoading, isError, refetch, isRefetching } = useExercise(id);
 
-  const goBack = () => {
-    void Haptics.selectionAsync();
-    if (router.canGoBack()) router.back();
-    else router.replace('/(client)/workouts');
-  };
+  const rawReturnTo = Array.isArray(returnTo) ? returnTo[0] : returnTo;
+  const targetRoute = (
+    rawReturnTo && rawReturnTo.trim().length > 0 ? rawReturnTo : '/(client)/workouts'
+  ) as Href;
 
-  const diff = difficultyInfo(exercise?.difficulty);
+  const goBack = useCallback(() => {
+    void Haptics.selectionAsync();
+    router.navigate(targetRoute);
+  }, [targetRoute]);
+
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+        goBack();
+        return true;
+      });
+      return () => subscription.remove();
+    }, [goBack]),
+  );
+
+  const diff = difficultyInfo(exercise?.difficulty, exercise?.difficulty_level);
   const steps = parseInstructions(exercise?.instructions);
 
   return (

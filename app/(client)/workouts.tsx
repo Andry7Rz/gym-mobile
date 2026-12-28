@@ -1,15 +1,13 @@
 import { Pressable, Text, View } from 'react-native';
-import { Dumbbell } from 'lucide-react-native';
-import { Card } from '../../src/components/ui/Card';
 import { ScreenContainer } from '../../src/components/ui/ScreenContainer';
-import { useThemeColors } from '../../src/store/theme.store';
 import { useState } from 'react';
 import { ExerciseCatalog } from '../../src/components/workouts/ExerciseCatalog';
+import { MyRoutinesHub } from '../../src/components/workouts/MyRoutinesHub';
+import { ProgressHub } from '../../src/components/progress/ProgressHub';
 
-const SEGMENTS = ['Mis Rutinas', 'Catálogo'] as const;
+const SEGMENTS = ['Mis Rutinas', 'Catálogo', 'Progreso'] as const;
 
 export default function ClientWorkoutsScreen() {
-  const c = useThemeColors();
   const [segment, setSegment] = useState<(typeof SEGMENTS)[number]>('Mis Rutinas');
 
   return (
@@ -47,18 +45,10 @@ export default function ClientWorkoutsScreen() {
 
       {segment === 'Catálogo' ? (
         <ExerciseCatalog />
+      ) : segment === 'Progreso' ? (
+        <ProgressHub onGoToRoutines={() => setSegment('Mis Rutinas')} />
       ) : (
-      <Card className="items-center gap-3 py-10">
-        <View className="h-12 w-12 items-center justify-center rounded-xl bg-accent/10 dark:bg-dark-accent/15">
-          <Dumbbell size={24} color={c.accent} />
-        </View>
-        <Text className="text-lg font-semibold text-primary dark:text-dark-primary">
-          Tus rutinas aparecerán aquí
-        </Text>
-        <Text className="px-4 text-center text-sm text-secondary dark:text-dark-secondary">
-          Esta sección se activará en la siguiente fase.
-        </Text>
-      </Card>
+        <MyRoutinesHub />
       )}
     </ScreenContainer>
   );

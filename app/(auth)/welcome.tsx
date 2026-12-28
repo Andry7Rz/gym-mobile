@@ -1,4 +1,4 @@
-﻿import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Dumbbell } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
