@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import { Dumbbell, House, Sparkles, User } from 'lucide-react-native';
+import { Dumbbell, House, Sparkles } from 'lucide-react-native';
 import { getTabScreenOptions, tabHaptics } from '../../src/components/ui/tabScreenOptions';
 import { useThemeColors } from '../../src/store/theme.store';
 
@@ -29,13 +29,7 @@ export default function ClientTabsLayout() {
           tabBarIcon: ({ color, size }) => <Sparkles size={size} color={color} />,
         }}
       />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: 'Perfil',
-          tabBarIcon: ({ color, size }) => <User size={size} color={color} />,
-        }}
-      />
+      <Tabs.Screen name="profile" options={{ href: null }} />
       <Tabs.Screen name="progress" options={{ href: null }} />
       <Tabs.Screen name="find-trainer" options={{ href: null }} />
       <Tabs.Screen name="ai-coach-setup" options={{ href: null }} />

@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import { ClipboardList, CreditCard, User, Users } from 'lucide-react-native';
+import { ClipboardList, CreditCard, Users } from 'lucide-react-native';
 import { getTabScreenOptions, tabHaptics } from '../../src/components/ui/tabScreenOptions';
 import { useThemeColors } from '../../src/store/theme.store';
 
@@ -29,13 +29,7 @@ export default function TrainerTabsLayout() {
           tabBarIcon: ({ color, size }) => <CreditCard size={size} color={color} />,
         }}
       />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: 'Perfil',
-          tabBarIcon: ({ color, size }) => <User size={size} color={color} />,
-        }}
-      />
+      <Tabs.Screen name="profile" options={{ href: null }} />
     </Tabs>
   );
 }
