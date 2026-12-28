@@ -28,6 +28,7 @@ import {
   useUpdateClientStatus,
 } from '../../src/api/trainer.api';
 import { InviteCodeCard } from '../../src/components/trainer/InviteCodeCard';
+import { formatLastSessionLabel } from '../../src/components/trainer/trainer.utils';
 import { Badge } from '../../src/components/ui/Badge';
 import { Button } from '../../src/components/ui/Button';
 import { Card } from '../../src/components/ui/Card';
@@ -363,13 +364,13 @@ export default function TrainerClientsScreen() {
                           </Text>
                         </View>
 
-                        <View className="flex-row items-center">
+                        <View className="flex-row flex-wrap items-center gap-2">
                           {client.active_routine ? (
                             <View className="flex-row items-center gap-1.5 rounded-full border border-accent/30 bg-accent/10 px-2.5 py-1 dark:border-dark-accent/35 dark:bg-dark-accent/15">
                               <Dumbbell size={11} color={c.accent} />
                               <Text
                                 numberOfLines={1}
-                                className="max-w-[200px] text-[11px] font-semibold text-accent dark:text-dark-accent"
+                                className="max-w-[180px] text-[11px] font-semibold text-accent dark:text-dark-accent"
                               >
                                 {client.active_routine.routine_name}
                               </Text>
@@ -377,6 +378,17 @@ export default function TrainerClientsScreen() {
                           ) : (
                             <Badge label="Sin rutina asignada" tone="neutral" />
                           )}
+
+                          <View className="flex-row items-center gap-1">
+                            <Clock size={11} color={c.textSecondary} />
+                            <Text
+                              style={{ fontVariant: ['tabular-nums'] }}
+                              numberOfLines={1}
+                              className="text-[11px] font-medium text-secondary dark:text-dark-secondary"
+                            >
+                              {formatLastSessionLabel(client.last_session_date)}
+                            </Text>
+                          </View>
                         </View>
                       </View>
 

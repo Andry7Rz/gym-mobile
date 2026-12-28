@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
+  Modal,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -8,16 +10,34 @@ import {
 } from 'react-native';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { CalendarDays, ChevronRight, Dumbbell, Plus } from 'lucide-react-native';
+import {
+  CalendarDays,
+  CheckCircle2,
+  ChevronRight,
+  Copy,
+  Dumbbell,
+  Plus,
+  UserPlus,
+  Users,
+  X,
+} from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { extractApiErrorMessage } from '../../src/api/client';
-import type { Routine } from '../../src/api/routine.api';
-import { useTrainerRoutines } from '../../src/api/trainer.api';
+import {
+  type TrainerClientItem,
+  type TrainerRoutine,
+  useAssignRoutineToClient,
+  useCloneRoutine,
+  useMyClients,
+  useTrainerRoutines,
+} from '../../src/api/trainer.api';
+import { toIsoDateOnly } from '../../src/components/trainer/trainer.utils';
 import { Badge } from '../../src/components/ui/Badge';
 import { Button } from '../../src/components/ui/Button';
 import { Card } from '../../src/components/ui/Card';
 import { ScreenContainer } from '../../src/components/ui/ScreenContainer';
 import { Skeleton } from '../../src/components/ui/Skeleton';
-import { ProfileCornerButton } from '../../src/components/ui/UserAvatar';
+import { ProfileCornerButton, UserAvatar } from '../../src/components/ui/UserAvatar';
 import { ExerciseCatalog } from '../../src/components/workouts/ExerciseCatalog';
 import {
   DAY_LETTERS,
@@ -33,26 +53,61 @@ const TAB_NUM = { fontVariant: ['tabular-nums' as const] };
 function TrainerPlanCard({
   routine,
   onPress,
+  onAssign,
+  onDuplicate,
+  isDuplicating,
+  disableActions,
 }: {
-  routine: Routine;
+  routine: TrainerRoutine;
   onPress: () => void;
+  onAssign: () => void;
+  onDuplicate: () => void;
+  isDuplicating: boolean;
+  disableActions: boolean;
 }) {
   const c = useThemeColors();
   const stats = routineStats(routine);
   const activeDows = routine.days.map((d) => d.day_of_week);
+  const assignedCount = routine.assigned_clients_count;
+  const assignedLabel =
+    assignedCount > 0
+      ? `${assignedCount} ${assignedCount === 1 ? 'alumno' : 'alumnos'}`
+      : 'Sin asignar';
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`Editar rutina ${routine.name}`}
-      onPress={onPress}
-      className="rounded-2xl border border-border bg-card p-4 active:opacity-80 dark:border-dark-border dark:bg-dark-card"
-    >
-      <View className="gap-3">
+    <View className="overflow-hidden rounded-2xl border border-border bg-card dark:border-dark-border dark:bg-dark-card">
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Editar rutina ${routine.name}`}
+        onPress={onPress}
+        className="gap-3 p-4 active:opacity-80"
+      >
         <View className="flex-row items-start justify-between gap-3">
           <View className="flex-1 gap-1">
-            <View className="flex-row items-center gap-2">
+            <View className="flex-row flex-wrap items-center gap-2">
               <Badge label={goalLabel(routine.goal)} tone="accent" />
+              <View
+                className={`flex-row items-center gap-1 rounded-full border px-2.5 py-1 ${
+                  assignedCount > 0
+                    ? 'border-success/35 bg-success/10'
+                    : 'border-border bg-background dark:border-dark-border dark:bg-dark-background'
+                }`}
+              >
+                <Users
+                  size={11}
+                  color={assignedCount > 0 ? c.success : c.textSecondary}
+                />
+                <Text
+                  style={TAB_NUM}
+                  className={`text-xs font-semibold ${
+                    assignedCount > 0
+                      ? 'text-success'
+                      : 'text-secondary dark:text-dark-secondary'
+                  }`}
+                >
+                  {assignedLabel}
+                </Text>
+              </View>
             </View>
             <Text
               numberOfLines={2}
@@ -80,7 +135,9 @@ function TrainerPlanCard({
               <View
                 key={letter}
                 className={`h-7 flex-1 items-center justify-center rounded-md ${
-                  on ? 'bg-accent/15 dark:bg-dark-accent/20' : 'bg-background dark:bg-dark-background'
+                  on
+                    ? 'bg-accent/15 dark:bg-dark-accent/20'
+                    : 'bg-background dark:bg-dark-background'
                 }`}
               >
                 <Text
@@ -118,20 +175,76 @@ function TrainerPlanCard({
             </Text>
           </View>
         </View>
+      </Pressable>
+
+      {/* Accesos directos rápidos */}
+      <View className="flex-row gap-2.5 border-t border-border/60 bg-background/40 px-4 py-3 dark:border-dark-border/60 dark:bg-dark-background/30">
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Asignar rutina ${routine.name}`}
+          disabled={disableActions}
+          onPress={onAssign}
+          className={`min-h-[48px] flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border border-accent/35 bg-accent/10 px-3 active:scale-[0.98] active:opacity-80 dark:border-dark-accent/35 dark:bg-dark-accent/15 ${
+            disableActions ? 'opacity-50' : ''
+          }`}
+        >
+          <UserPlus size={15} color={c.accent} />
+          <Text className="text-xs font-bold text-accent dark:text-dark-accent">
+            Asignar
+          </Text>
+        </Pressable>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Duplicar rutina ${routine.name}`}
+          disabled={disableActions}
+          onPress={onDuplicate}
+          className={`min-h-[48px] flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-3 active:scale-[0.98] active:opacity-80 dark:border-dark-border dark:bg-dark-card ${
+            disableActions && !isDuplicating ? 'opacity-50' : ''
+          }`}
+        >
+          {isDuplicating ? (
+            <ActivityIndicator size="small" color={c.textPrimary} />
+          ) : (
+            <>
+              <Copy size={15} color={c.textPrimary} />
+              <Text className="text-xs font-bold text-primary dark:text-dark-primary">
+                Duplicar
+              </Text>
+            </>
+          )}
+        </Pressable>
       </View>
-    </Pressable>
+    </View>
   );
 }
 
 export default function TrainerRoutinesScreen() {
   const c = useThemeColors();
+  const insets = useSafeAreaInsets();
   const [segment, setSegment] = useState<(typeof SEGMENTS)[number]>('Mis Planes');
 
   const routinesQuery = useTrainerRoutines();
+  const clientsQuery = useMyClients();
+  const assignMutation = useAssignRoutineToClient();
+  const cloneMutation = useCloneRoutine();
   const startCreate = useRoutineDraftStore((s) => s.startCreate);
   const startEdit = useRoutineDraftStore((s) => s.startEdit);
 
+  const [duplicatingId, setDuplicatingId] = useState<number | null>(null);
+  const [assignRoutine, setAssignRoutine] = useState<TrainerRoutine | null>(null);
+  const [assigningClientId, setAssigningClientId] = useState<number | null>(null);
+  const [modalError, setModalError] = useState<string | null>(null);
+  const [feedbackBanner, setFeedbackBanner] = useState<{
+    type: 'success' | 'error';
+    message: string;
+  } | null>(null);
+
   const routines = routinesQuery.data ?? [];
+  const activeClients = useMemo(
+    () => (clientsQuery.data ?? []).filter((item) => item.status === 'ACTIVE'),
+    [clientsQuery.data],
+  );
 
   const handleCreateRoutine = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
@@ -139,10 +252,93 @@ export default function TrainerRoutinesScreen() {
     router.push('/(trainer)/routine-studio');
   };
 
-  const handleOpenRoutine = (routine: Routine) => {
+  const handleOpenRoutine = (routine: TrainerRoutine) => {
     Haptics.selectionAsync().catch(() => undefined);
     startEdit(routine);
     router.push('/(trainer)/routine-studio');
+  };
+
+  const handleOpenAssignModal = (routine: TrainerRoutine) => {
+    Haptics.selectionAsync().catch(() => undefined);
+    setModalError(null);
+    setAssignRoutine(routine);
+    void clientsQuery.refetch();
+  };
+
+  const handleDuplicateRoutine = (routine: TrainerRoutine) => {
+    if (cloneMutation.isPending) return;
+    setFeedbackBanner(null);
+    setDuplicatingId(routine.id);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+
+    cloneMutation.mutate(
+      { id: routine.id },
+      {
+        onSuccess: (cloned) => {
+          setDuplicatingId(null);
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
+            () => undefined,
+          );
+          setFeedbackBanner({
+            type: 'success',
+            message: `Plantilla duplicada: "${cloned?.name || `${routine.name} (copia)`}".`,
+          });
+        },
+        onError: (err) => {
+          setDuplicatingId(null);
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(
+            () => undefined,
+          );
+          setFeedbackBanner({
+            type: 'error',
+            message: extractApiErrorMessage(err),
+          });
+        },
+      },
+    );
+  };
+
+  const handleAssignToClient = (client: TrainerClientItem) => {
+    if (!assignRoutine || assignMutation.isPending) return;
+    setModalError(null);
+    setFeedbackBanner(null);
+    setAssigningClientId(client.client_id);
+
+    const start = new Date();
+    const end = new Date(start.getTime());
+    end.setDate(end.getDate() + 30);
+
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+
+    assignMutation.mutate(
+      {
+        routine_id: assignRoutine.id,
+        client_id: client.client_id,
+        start_date: toIsoDateOnly(start),
+        end_date: toIsoDateOnly(end),
+      },
+      {
+        onSuccess: () => {
+          const routineName = assignRoutine.name;
+          setAssigningClientId(null);
+          setAssignRoutine(null);
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
+            () => undefined,
+          );
+          setFeedbackBanner({
+            type: 'success',
+            message: `"${routineName}" asignada a ${client.full_name} por 30 días.`,
+          });
+        },
+        onError: (err) => {
+          setAssigningClientId(null);
+          setModalError(extractApiErrorMessage(err));
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(
+            () => undefined,
+          );
+        },
+      },
+    );
   };
 
   return (
@@ -223,11 +419,40 @@ export default function TrainerRoutinesScreen() {
             </Text>
           </Pressable>
 
+          {feedbackBanner ? (
+            <View
+              className={`flex-row items-center justify-between gap-2.5 rounded-xl border px-4 py-3 ${
+                feedbackBanner.type === 'success'
+                  ? 'border-success/40 bg-success/10'
+                  : 'border-danger/40 bg-danger/10'
+              }`}
+            >
+              <View className="flex-1 flex-row items-center gap-2">
+                {feedbackBanner.type === 'success' ? (
+                  <CheckCircle2 size={16} color={c.success} />
+                ) : null}
+                <Text
+                  className={`flex-1 text-xs font-semibold ${
+                    feedbackBanner.type === 'success' ? 'text-success' : 'text-danger'
+                  }`}
+                >
+                  {feedbackBanner.message}
+                </Text>
+              </View>
+              <Pressable hitSlop={8} onPress={() => setFeedbackBanner(null)}>
+                <X
+                  size={15}
+                  color={feedbackBanner.type === 'success' ? c.success : c.danger}
+                />
+              </Pressable>
+            </View>
+          ) : null}
+
           {routinesQuery.isLoading && !routinesQuery.data ? (
             <View className="gap-3">
-              <Skeleton height={138} />
-              <Skeleton height={138} />
-              <Skeleton height={138} />
+              <Skeleton height={164} />
+              <Skeleton height={164} />
+              <Skeleton height={164} />
             </View>
           ) : routinesQuery.isError && !routinesQuery.data ? (
             <Card className="items-center gap-3 py-8">
@@ -273,12 +498,168 @@ export default function TrainerRoutinesScreen() {
                   key={routine.id}
                   routine={routine}
                   onPress={() => handleOpenRoutine(routine)}
+                  onAssign={() => handleOpenAssignModal(routine)}
+                  onDuplicate={() => handleDuplicateRoutine(routine)}
+                  isDuplicating={cloneMutation.isPending && duplicatingId === routine.id}
+                  disableActions={cloneMutation.isPending}
                 />
               ))}
             </View>
           )}
         </ScrollView>
       )}
+
+      {/* Modal rápido: Asignar plantilla a un alumno activo */}
+      <Modal
+        visible={assignRoutine !== null}
+        transparent
+        animationType="slide"
+        onRequestClose={() => {
+          if (!assignMutation.isPending) setAssignRoutine(null);
+        }}
+      >
+        <View className="flex-1 justify-end bg-black/55">
+          <Pressable
+            className="flex-1"
+            onPress={() => {
+              if (!assignMutation.isPending) setAssignRoutine(null);
+            }}
+          />
+
+          <View
+            style={{ paddingBottom: Math.max(insets.bottom, 24) }}
+            className="max-h-[82%] rounded-t-3xl border-t border-border bg-card px-5 pt-4 dark:border-dark-border dark:bg-dark-card"
+          >
+            <View className="mb-4 h-1.5 w-11 self-center rounded-full bg-border dark:bg-dark-border" />
+
+            <View className="mb-4 flex-row items-center justify-between gap-3">
+              <View className="flex-1 gap-0.5">
+                <Text className="text-lg font-bold text-primary dark:text-dark-primary">
+                  Asignar a un alumno
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  className="text-xs text-secondary dark:text-dark-secondary"
+                >
+                  {assignRoutine?.name} · 30 días desde hoy
+                </Text>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Cerrar modal de asignación"
+                disabled={assignMutation.isPending}
+                onPress={() => setAssignRoutine(null)}
+                className="h-10 w-10 items-center justify-center rounded-full border border-border bg-background active:opacity-75 dark:border-dark-border dark:bg-dark-background"
+              >
+                <X size={18} color={c.textPrimary} />
+              </Pressable>
+            </View>
+
+            {modalError ? (
+              <View className="mb-3 rounded-xl border border-danger/40 bg-danger/10 px-3.5 py-2.5">
+                <Text className="text-xs font-medium text-danger">{modalError}</Text>
+              </View>
+            ) : null}
+
+            {clientsQuery.isLoading && !clientsQuery.data ? (
+              <View className="items-center justify-center gap-3 py-10">
+                <ActivityIndicator color={c.accent} />
+                <Text className="text-sm text-secondary dark:text-dark-secondary">
+                  Cargando tus alumnos...
+                </Text>
+              </View>
+            ) : clientsQuery.isError && !clientsQuery.data ? (
+              <View className="items-center gap-3 py-6">
+                <Text className="text-center text-sm text-danger">
+                  {extractApiErrorMessage(clientsQuery.error)}
+                </Text>
+                <Button
+                  title="Reintentar"
+                  variant="secondary"
+                  onPress={() => void clientsQuery.refetch()}
+                />
+              </View>
+            ) : activeClients.length === 0 ? (
+              <View className="items-center gap-3 py-8">
+                <View className="h-12 w-12 items-center justify-center rounded-2xl bg-accent/10 dark:bg-dark-accent/15">
+                  <Users size={22} color={c.accent} />
+                </View>
+                <Text className="text-center text-base font-bold text-primary dark:text-dark-primary">
+                  No tienes alumnos activos
+                </Text>
+                <Text className="px-4 text-center text-xs text-secondary dark:text-dark-secondary">
+                  Cuando vincules y aceptes alumnos en la pestaña Clientes podrás asignarles
+                  planes desde aquí.
+                </Text>
+              </View>
+            ) : (
+              <ScrollView
+                showsVerticalScrollIndicator={false}
+                contentContainerClassName="gap-2.5 pb-2"
+              >
+                {activeClients.map((client) => {
+                  const hasThisRoutine =
+                    assignRoutine !== null &&
+                    client.active_routine?.routine_id === assignRoutine.id;
+                  const isLoadingThis =
+                    assignMutation.isPending && assigningClientId === client.client_id;
+
+                  return (
+                    <Pressable
+                      key={client.client_id}
+                      accessibilityRole="button"
+                      disabled={assignMutation.isPending}
+                      onPress={() => handleAssignToClient(client)}
+                      className={`flex-row items-center gap-3 rounded-2xl border p-3.5 active:opacity-80 ${
+                        hasThisRoutine
+                          ? 'border-accent/50 bg-accent/10 dark:border-dark-accent/50 dark:bg-dark-accent/15'
+                          : 'border-border bg-background dark:border-dark-border dark:bg-dark-background'
+                      } ${assignMutation.isPending && !isLoadingThis ? 'opacity-50' : ''}`}
+                    >
+                      <UserAvatar
+                        size={42}
+                        avatarId={client.avatar_id}
+                        firstName={client.first_name}
+                        lastName={client.last_name}
+                        fullName={client.full_name}
+                      />
+                      <View className="flex-1 gap-0.5">
+                        <View className="flex-row items-center gap-2">
+                          <Text
+                            numberOfLines={1}
+                            className="flex-shrink text-sm font-bold text-primary dark:text-dark-primary"
+                          >
+                            {client.full_name}
+                          </Text>
+                          {hasThisRoutine ? <Badge label="Actual" tone="success" /> : null}
+                        </View>
+                        <Text
+                          numberOfLines={1}
+                          className="text-xs text-secondary dark:text-dark-secondary"
+                        >
+                          {client.active_routine
+                            ? `Plan actual: ${client.active_routine.routine_name}`
+                            : 'Sin rutina asignada'}
+                        </Text>
+                      </View>
+
+                      {isLoadingThis ? (
+                        <ActivityIndicator size="small" color={c.accent} />
+                      ) : (
+                        <View className="rounded-lg bg-accent/15 px-3 py-1.5 dark:bg-dark-accent/20">
+                          <Text className="text-xs font-bold text-accent dark:text-dark-accent">
+                            Asignar
+                          </Text>
+                        </View>
+                      )}
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            )}
+          </View>
+        </View>
+      </Modal>
     </ScreenContainer>
   );
 }

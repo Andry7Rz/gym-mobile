@@ -2,7 +2,7 @@ import { isAxiosError } from 'axios';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient, extractApiErrorMessage } from './client';
 import { MY_PROFILE_QUERY_KEY } from './profile.api';
-import type { Routine } from './routine.api';
+import { cloneRoutine, type CloneRoutinePayload, type Routine } from './routine.api';
 
 export type TrainerRelationshipStatus = 'ACTIVE' | 'PENDING' | null;
 
@@ -394,8 +394,104 @@ export interface TrainerClientItem {
   goal: string | null;
   fitness_level: string | null;
   assigned_at: string | null;
+  trainer_notes: string | null;
+  last_session_date: string | null;
   has_active_routine: boolean;
   active_routine: TrainerClientActiveRoutine | null;
+}
+
+export interface TrainerRoutine extends Routine {
+  assigned_clients_count: number;
+}
+
+export type TrainerAlertReason = 'HIGH_RPE' | 'INACTIVE' | 'NO_ROUTINE';
+
+export interface TrainerActivitySummary {
+  pending_reviews_count: number;
+  active_clients_count: number;
+  inactive_clients_count: number;
+  high_rpe_count: number;
+  clients_without_routine_count: number;
+}
+
+export interface TrainerAlert {
+  client_id: number;
+  full_name: string;
+  avatar_id: string | null;
+  reason: TrainerAlertReason;
+  detail: string;
+}
+
+export interface TrainerActivitySetExercise {
+  id: number;
+  name: string;
+  muscle_group: string | null;
+}
+
+export interface TrainerActivitySetRoutineExercise {
+  id: number;
+  exercise_id: number;
+  exercise: TrainerActivitySetExercise;
+}
+
+export interface TrainerActivitySetRecord {
+  id: number;
+  routine_exercise_id: number;
+  set_number: number;
+  reps_performed: number;
+  weight_kg: number | null;
+  completed: boolean;
+  routine_exercise: TrainerActivitySetRoutineExercise | null;
+}
+
+export interface TrainerActivitySessionClient {
+  id: number;
+  full_name: string;
+  avatar_id: string | null;
+}
+
+export interface TrainerActivitySession {
+  id: number;
+  client: TrainerActivitySessionClient;
+  routine_name: string | null;
+  day_name: string | null;
+  session_date: string;
+  duration_minutes: number | null;
+  total_volume_kg: number;
+  completed_sets_count: number;
+  perceived_exertion: number | null;
+  notes: string | null;
+  trainer_reviewed_at: string | null;
+  trainer_feedback: string | null;
+  set_record: TrainerActivitySetRecord[];
+}
+
+export interface TrainerActivityResponse {
+  summary: TrainerActivitySummary;
+  alerts: TrainerAlert[];
+  recent_sessions: TrainerActivitySession[];
+}
+
+export interface ReviewSessionPayload {
+  sessionId: number;
+  feedback?: string | null;
+  send_to_chat?: boolean;
+}
+
+export interface ReviewSessionResponse {
+  message: string;
+  session: Record<string, unknown> | null;
+  chat_message: Record<string, unknown> | null;
+}
+
+export interface UpdateClientNotesPayload {
+  clientId: number;
+  trainer_notes: string | null;
+}
+
+export interface UpdateClientNotesResponse {
+  message: string;
+  trainer_notes: string | null;
 }
 
 export interface UpdateClientStatusPayload {
@@ -487,6 +583,8 @@ function normalizeTrainerClientItem(raw: unknown): TrainerClientItem | null {
     goal: toNullableString(raw.goal ?? raw.primary_goal),
     fitness_level: toNullableString(raw.fitness_level ?? raw.experience_level),
     assigned_at: toNullableString(raw.assigned_at),
+    trainer_notes: toNullableString(raw.trainer_notes),
+    last_session_date: toNullableString(raw.last_session_date),
     has_active_routine: Boolean(raw.has_active_routine ?? activeRoutine),
     active_routine: activeRoutine,
   };
@@ -546,7 +644,7 @@ export async function removeTrainerClient(
   return { message: 'Alumno desvinculado correctamente.' };
 }
 
-export async function getTrainerRoutines(): Promise<Routine[]> {
+export async function getTrainerRoutines(): Promise<TrainerRoutine[]> {
   const { data } = await apiClient.get<unknown>('/api/routines');
 
   const list = Array.isArray(data)
@@ -586,8 +684,189 @@ export async function getTrainerRoutines(): Promise<Routine[]> {
       assignment_id: toNullableNumber(item.assignment_id),
       trainer: isRecord(item.trainer) ? (item.trainer as unknown as Routine['trainer']) : null,
       days: normalizedDays,
+      assigned_clients_count: toNumber(item.assigned_clients_count, 0),
     };
   });
+}
+
+function normalizeAlertReason(value: unknown): TrainerAlertReason {
+  if (value === 'HIGH_RPE' || value === 'INACTIVE' || value === 'NO_ROUTINE') {
+    return value;
+  }
+  return 'INACTIVE';
+}
+
+function normalizeActivitySetRecord(raw: unknown): TrainerActivitySetRecord | null {
+  if (!isRecord(raw)) return null;
+  const id = toNumber(raw.id, 0);
+  if (id <= 0) return null;
+
+  let routineExercise: TrainerActivitySetRoutineExercise | null = null;
+  if (isRecord(raw.routine_exercise)) {
+    const re = raw.routine_exercise;
+    const rawEx = isRecord(re.exercise) ? re.exercise : null;
+    if (rawEx) {
+      routineExercise = {
+        id: toNumber(re.id, 0),
+        exercise_id: toNumber(re.exercise_id, 0),
+        exercise: {
+          id: toNumber(rawEx.id, 0),
+          name:
+            typeof rawEx.name === 'string' && rawEx.name.trim().length > 0
+              ? rawEx.name.trim()
+              : 'Ejercicio',
+          muscle_group: toNullableString(rawEx.muscle_group),
+        },
+      };
+    }
+  }
+
+  return {
+    id,
+    routine_exercise_id: toNumber(raw.routine_exercise_id, 0),
+    set_number: toNumber(raw.set_number, 1),
+    reps_performed: toNumber(raw.reps_performed, 0),
+    weight_kg: toNullableNumber(raw.weight_kg),
+    completed: Boolean(raw.completed),
+    routine_exercise: routineExercise,
+  };
+}
+
+function normalizeActivitySession(raw: unknown): TrainerActivitySession | null {
+  if (!isRecord(raw)) return null;
+  const id = toNumber(raw.id, 0);
+  if (id <= 0) return null;
+
+  const rawClient = isRecord(raw.client) ? raw.client : {};
+  const clientId = toNumber(rawClient.id, 0);
+  const clientName =
+    typeof rawClient.full_name === 'string' && rawClient.full_name.trim().length > 0
+      ? rawClient.full_name.trim()
+      : 'Alumno';
+
+  const rawSetRecords = Array.isArray(raw.set_record) ? raw.set_record : [];
+  const setRecords = rawSetRecords
+    .map(normalizeActivitySetRecord)
+    .filter((item): item is TrainerActivitySetRecord => item !== null);
+
+  return {
+    id,
+    client: {
+      id: clientId,
+      full_name: clientName,
+      avatar_id: toNullableString(rawClient.avatar_id),
+    },
+    routine_name: toNullableString(raw.routine_name),
+    day_name: toNullableString(raw.day_name),
+    session_date: typeof raw.session_date === 'string' ? raw.session_date : '',
+    duration_minutes: toNullableNumber(raw.duration_minutes),
+    total_volume_kg: toNumber(raw.total_volume_kg, 0),
+    completed_sets_count: toNumber(raw.completed_sets_count, 0),
+    perceived_exertion: toNullableNumber(raw.perceived_exertion),
+    notes: toNullableString(raw.notes),
+    trainer_reviewed_at: toNullableString(raw.trainer_reviewed_at),
+    trainer_feedback: toNullableString(raw.trainer_feedback),
+    set_record: setRecords,
+  };
+}
+
+export async function getTrainerActivity(): Promise<TrainerActivityResponse> {
+  const { data } = await apiClient.get<unknown>('/api/trainers/me/activity');
+  const root = isRecord(data) && isRecord(data.data) ? data.data : data;
+
+  const rawSummary = isRecord(root) && isRecord(root.summary) ? root.summary : {};
+  const rawAlerts = isRecord(root) && Array.isArray(root.alerts) ? root.alerts : [];
+  const rawSessions =
+    isRecord(root) && Array.isArray(root.recent_sessions) ? root.recent_sessions : [];
+
+  const alerts: TrainerAlert[] = rawAlerts.filter(isRecord).map((item) => ({
+    client_id: toNumber(item.client_id, 0),
+    full_name:
+      typeof item.full_name === 'string' && item.full_name.trim().length > 0
+        ? item.full_name.trim()
+        : 'Alumno',
+    avatar_id: toNullableString(item.avatar_id),
+    reason: normalizeAlertReason(item.reason),
+    detail: typeof item.detail === 'string' ? item.detail.trim() : '',
+  })).filter((item) => item.client_id > 0);
+
+  const recent_sessions = rawSessions
+    .map(normalizeActivitySession)
+    .filter((item): item is TrainerActivitySession => item !== null);
+
+  return {
+    summary: {
+      pending_reviews_count: toNumber(rawSummary.pending_reviews_count, 0),
+      active_clients_count: toNumber(rawSummary.active_clients_count, 0),
+      inactive_clients_count: toNumber(rawSummary.inactive_clients_count, 0),
+      high_rpe_count: toNumber(rawSummary.high_rpe_count, 0),
+      clients_without_routine_count: toNumber(rawSummary.clients_without_routine_count, 0),
+    },
+    alerts,
+    recent_sessions,
+  };
+}
+
+export async function reviewSession(
+  payload: ReviewSessionPayload,
+): Promise<ReviewSessionResponse> {
+  const { sessionId, feedback, send_to_chat } = payload;
+  const body: { feedback?: string | null; send_to_chat?: boolean } = {};
+  if (feedback !== undefined) {
+    body.feedback = feedback;
+  }
+  if (send_to_chat !== undefined) {
+    body.send_to_chat = send_to_chat;
+  }
+
+  const { data } = await apiClient.patch<unknown>(
+    `/api/sessions/${sessionId}/review`,
+    body,
+  );
+
+  if (isRecord(data)) {
+    return {
+      message:
+        typeof data.message === 'string' && data.message.trim().length > 0
+          ? data.message
+          : 'Sesión revisada correctamente.',
+      session: isRecord(data.session) ? data.session : null,
+      chat_message: isRecord(data.chat_message) ? data.chat_message : null,
+    };
+  }
+
+  return {
+    message: 'Sesión revisada correctamente.',
+    session: null,
+    chat_message: null,
+  };
+}
+
+export async function updateClientNotes(
+  payload: UpdateClientNotesPayload,
+): Promise<UpdateClientNotesResponse> {
+  const trimmed = payload.trainer_notes?.trim() ?? '';
+  const value = trimmed.length > 0 ? trimmed.slice(0, 1000) : null;
+
+  const { data } = await apiClient.patch<unknown>(
+    `/api/trainers/me/clients/${payload.clientId}/notes`,
+    { trainer_notes: value },
+  );
+
+  if (isRecord(data)) {
+    return {
+      message:
+        typeof data.message === 'string' && data.message.trim().length > 0
+          ? data.message
+          : 'Notas guardadas correctamente.',
+      trainer_notes: toNullableString(data.trainer_notes ?? value),
+    };
+  }
+
+  return {
+    message: 'Notas guardadas correctamente.',
+    trainer_notes: value,
+  };
 }
 
 export async function assignRoutineToClient(
@@ -629,6 +908,7 @@ export function useUpdateClientStatus() {
     mutationFn: updateClientStatus,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['trainer-clients'] });
+      void queryClient.invalidateQueries({ queryKey: ['trainer-activity'] });
       void queryClient.invalidateQueries({ queryKey: ['conversations'] });
     },
   });
@@ -641,6 +921,8 @@ export function useRemoveTrainerClient() {
     mutationFn: (userId: number | string) => removeTrainerClient(userId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['trainer-clients'] });
+      void queryClient.invalidateQueries({ queryKey: ['trainer-activity'] });
+      void queryClient.invalidateQueries({ queryKey: ['trainer-routines'] });
       void queryClient.invalidateQueries({ queryKey: ['conversations'] });
     },
   });
@@ -660,6 +942,51 @@ export function useAssignRoutineToClient() {
     mutationFn: assignRoutineToClient,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['trainer-clients'] });
+      void queryClient.invalidateQueries({ queryKey: ['trainer-routines'] });
+      void queryClient.invalidateQueries({ queryKey: ['trainer-activity'] });
+    },
+  });
+}
+
+export function useTrainerActivity() {
+  return useQuery({
+    queryKey: ['trainer-activity'] as const,
+    queryFn: getTrainerActivity,
+  });
+}
+
+export function useReviewSession() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: reviewSession,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['trainer-activity'] });
+      void queryClient.invalidateQueries({ queryKey: ['sessions'] });
+      void queryClient.invalidateQueries({ queryKey: ['conversations'] });
+    },
+  });
+}
+
+export function useUpdateClientNotes() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: updateClientNotes,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['trainer-clients'] });
+    },
+  });
+}
+
+export function useCloneRoutine() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: number; payload?: CloneRoutinePayload }) =>
+      cloneRoutine(id, payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['trainer-routines'] });
     },
   });
 }

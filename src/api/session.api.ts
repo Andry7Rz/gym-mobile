@@ -73,6 +73,8 @@ export interface WorkoutSessionHistory {
   duration_minutes: number | null;
   completed_sets_count: number;
   total_sets_count: number;
+  trainer_reviewed_at: string | null;
+  trainer_feedback: string | null;
   set_record: WorkoutSessionHistorySet[];
 }
 
@@ -159,6 +161,14 @@ function normalizeSessionHistory(raw: unknown): WorkoutSessionHistory | null {
         : null,
     completed_sets_count: toSafeNumber(raw.completed_sets_count),
     total_sets_count: toSafeNumber(raw.total_sets_count),
+    trainer_reviewed_at:
+      typeof raw.trainer_reviewed_at === 'string' && raw.trainer_reviewed_at.trim().length > 0
+        ? raw.trainer_reviewed_at.trim()
+        : null,
+    trainer_feedback:
+      typeof raw.trainer_feedback === 'string' && raw.trainer_feedback.trim().length > 0
+        ? raw.trainer_feedback.trim()
+        : null,
     set_record: sets,
   };
 }

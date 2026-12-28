@@ -1,15 +1,70 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 import { Tabs } from 'expo-router';
-import { Dumbbell, MessageSquare, Sparkles, Users } from 'lucide-react-native';
+import { Activity, Dumbbell, MessageSquare, Users } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useConversations } from '../../src/api/message.api';
+import { useMyClients, useTrainerActivity } from '../../src/api/trainer.api';
 import { useThemeColors } from '../../src/store/theme.store';
+
+function TabIconWithBadge({
+  icon,
+  count,
+  badgeBg,
+  badgeFg,
+}: {
+  icon: ReactNode;
+  count: number;
+  badgeBg: string;
+  badgeFg: string;
+}) {
+  return (
+    <View className="relative">
+      {icon}
+      {count > 0 ? (
+        <View
+          style={{
+            position: 'absolute',
+            top: -4,
+            right: -8,
+            minWidth: 16,
+            height: 16,
+            borderRadius: 8,
+            paddingHorizontal: 4,
+            backgroundColor: badgeBg,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Text
+            style={{
+              color: badgeFg,
+              fontSize: 10,
+              fontWeight: '700',
+              fontVariant: ['tabular-nums'],
+            }}
+          >
+            {count > 9 ? '9+' : count}
+          </Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
 
 export default function TrainerTabsLayout() {
   const themeColors = useThemeColors();
   const insets = useSafeAreaInsets();
+  const activityQuery = useTrainerActivity();
+  const clientsQuery = useMyClients();
   const conversationsQuery = useConversations();
+
+  const pendingReviewsCount = activityQuery.data?.summary.pending_reviews_count ?? 0;
+
+  const pendingClientsCount = useMemo(
+    () => (clientsQuery.data ?? []).filter((client) => client.status === 'PENDING').length,
+    [clientsQuery.data],
+  );
 
   const totalUnread = useMemo(
     () =>
@@ -44,10 +99,31 @@ export default function TrainerTabsLayout() {
       }}
     >
       <Tabs.Screen
+        name="activity"
+        options={{
+          title: 'Actividad',
+          tabBarIcon: ({ color, size }) => (
+            <TabIconWithBadge
+              icon={<Activity size={size} color={color} />}
+              count={pendingReviewsCount}
+              badgeBg={themeColors.accent}
+              badgeFg={themeColors.accentForeground}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="index"
         options={{
           title: 'Clientes',
-          tabBarIcon: ({ color, size }) => <Users size={size} color={color} />,
+          tabBarIcon: ({ color, size }) => (
+            <TabIconWithBadge
+              icon={<Users size={size} color={color} />}
+              count={pendingClientsCount}
+              badgeBg={themeColors.warning}
+              badgeFg="#FFFFFF"
+            />
+          ),
         }}
       />
       <Tabs.Screen
@@ -62,46 +138,16 @@ export default function TrainerTabsLayout() {
         options={{
           title: 'Mensajes',
           tabBarIcon: ({ color, size }) => (
-            <View className="relative">
-              <MessageSquare size={size} color={color} />
-              {totalUnread > 0 ? (
-                <View
-                  style={{
-                    position: 'absolute',
-                    top: -4,
-                    right: -8,
-                    minWidth: 16,
-                    height: 16,
-                    borderRadius: 8,
-                    paddingHorizontal: 4,
-                    backgroundColor: themeColors.accent,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Text
-                    style={{
-                      color: themeColors.accentForeground,
-                      fontSize: 10,
-                      fontWeight: '700',
-                      fontVariant: ['tabular-nums'],
-                    }}
-                  >
-                    {totalUnread > 9 ? '9+' : totalUnread}
-                  </Text>
-                </View>
-              ) : null}
-            </View>
+            <TabIconWithBadge
+              icon={<MessageSquare size={size} color={color} />}
+              count={totalUnread}
+              badgeBg={themeColors.accent}
+              badgeFg={themeColors.accentForeground}
+            />
           ),
         }}
       />
-      <Tabs.Screen
-        name="ai"
-        options={{
-          title: 'IA',
-          tabBarIcon: ({ color, size }) => <Sparkles size={size} color={color} />,
-        }}
-      />
+      <Tabs.Screen name="ai" options={{ href: null }} />
       <Tabs.Screen name="profile" options={{ href: null }} />
       <Tabs.Screen name="client/[id]" options={{ href: null }} />
       <Tabs.Screen
