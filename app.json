@@ -11,7 +11,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#F8FAFC",
+        "backgroundColor": "#F6F5F2",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -29,6 +29,6 @@
       "expo-video"
     ],
     "scheme": "gymmobile",
-    "backgroundColor": "#F8FAFC"
+    "backgroundColor": "#F6F5F2"
   }
 }

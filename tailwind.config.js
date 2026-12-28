@@ -6,20 +6,20 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        // Tema Claro (Principal)
-        background: '#F8FAFC',
+        // Tema Claro (Principal — Obsidiana & Naranja)
+        background: '#F6F5F2',
         card: '#FFFFFF',
-        border: '#E2E8F0',
-        primary: '#0F172A',
-        secondary: '#64748B',
-        accent: '#2563EB',
-        // Tema Oscuro
-        'dark-background': '#0A0C10',
-        'dark-card': '#131720',
-        'dark-border': '#222836',
-        'dark-primary': '#F8FAFC',
-        'dark-secondary': '#94A3B8',
-        'dark-accent': '#22C55E',
+        border: '#E7E5E0',
+        primary: '#141413',
+        secondary: '#6B6963',
+        accent: '#EA580C',
+        // Tema Oscuro (Obsidiana profunda & Naranja vibrante)
+        'dark-background': '#0A1224',
+        'dark-card': '#111C36',
+        'dark-border': '#1F2F52',
+        'dark-primary': '#F4F6FB',
+        'dark-secondary': '#94A3C0',
+        'dark-accent': '#F97316',
         // Estados compartidos
         success: '#22C55E',
         warning: '#F59E0B',

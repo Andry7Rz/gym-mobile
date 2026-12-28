@@ -8,6 +8,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { ArrowLeft } from 'lucide-react-native';
 import { loginApi } from '../../src/api/auth.api';
 import { extractApiErrorMessage } from '../../src/api/client';
+import { AuthBanner } from '../../src/components/ui/AuthBanner';
 import { Button } from '../../src/components/ui/Button';
 import { Input } from '../../src/components/ui/Input';
 import { ScreenContainer } from '../../src/components/ui/ScreenContainer';
@@ -99,13 +100,11 @@ export default function LoginScreen() {
       }
     >
       <View className="flex-1 pt-4">
-        <View className="mb-8 gap-2">
-          <Text className="text-3xl font-bold tracking-tight text-primary dark:text-dark-primary">
-            Bienvenido de nuevo
-          </Text>
-          <Text className="text-base leading-6 text-secondary dark:text-dark-secondary">
-            Ingresa tus credenciales para continuar tu entrenamiento.
-          </Text>
+        <View className="mb-8">
+          <AuthBanner
+            title="Bienvenido de nuevo"
+            subtitle="Ingresa tus credenciales para continuar tu entrenamiento."
+          />
         </View>
 
         <View className="gap-5">

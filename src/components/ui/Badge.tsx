@@ -33,7 +33,7 @@ const toneStyles: Record<Tone, { box: string; text: string }> = {
 export function Badge({ label, tone = 'neutral' }: Props) {
   const s = toneStyles[tone];
   return (
-    <View className={`self-start rounded-md border px-2.5 py-1 ${s.box}`}>
+    <View className={`self-start rounded-full border px-3 py-1 ${s.box}`}>
       <Text className={`text-xs font-semibold ${s.text}`}>{label}</Text>
     </View>
   );

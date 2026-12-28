@@ -41,8 +41,8 @@ export interface OriginMeta {
 }
 
 export const ORIGIN_META: Record<RoutineOrigin, OriginMeta> = {
-  TRAINER: { label: 'Coach', color: '#2563EB', secondary: '#D4A017' },
-  AI: { label: 'Arquitecto IA', color: '#7C3AED', secondary: '#6366F1' },
+  TRAINER: { label: 'Coach', color: '#0D9488', secondary: '#D97706' },
+  AI: { label: 'Arquitecto IA', color: '#7C3AED', secondary: '#8B5CF6' },
   CLIENT: { label: 'Plan Personal', color: '#10B981', secondary: '#059669' },
 };
 
