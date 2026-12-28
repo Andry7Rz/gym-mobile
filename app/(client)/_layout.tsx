@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import { Dumbbell, House, Sparkles, User } from 'lucide-react-native';
+import { Dumbbell, House, Sparkles, Users } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useThemeColors } from '../../src/store/theme.store';
 
@@ -45,26 +45,31 @@ export default function ClientTabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="ai"
+        name="find-trainer"
         options={{
-          title: 'Asistente',
-          tabBarIcon: ({ color, size }) => <Sparkles size={size} color={color} />,
+          title: 'Coach',
+          tabBarIcon: ({ color, size }) => <Users size={size} color={color} />,
         }}
       />
       <Tabs.Screen
-        name="profile"
+        name="ai"
         options={{
-          title: 'Perfil',
-          tabBarIcon: ({ color, size }) => <User size={size} color={color} />,
+          title: 'IA',
+          tabBarIcon: ({ color, size }) => <Sparkles size={size} color={color} />,
         }}
       />
+      <Tabs.Screen name="profile" options={{ href: null }} />
       <Tabs.Screen name="exercise/[id]" options={{ href: null }} />
       <Tabs.Screen name="routine-studio" options={{ href: null }} />
       <Tabs.Screen name="ai-architect" options={{ href: null }} />
       <Tabs.Screen name="routine/[id]" options={{ href: null }} />
       <Tabs.Screen name="progress" options={{ href: null }} />
-      <Tabs.Screen name="find-trainer" options={{ href: null }} />
       <Tabs.Screen name="ai-coach-setup" options={{ href: null }} />
+      <Tabs.Screen name="trainer/[id]" options={{ href: null }} />
+      <Tabs.Screen
+        name="chat/[userId]"
+        options={{ href: null, tabBarStyle: { display: 'none' } }}
+      />
       <Tabs.Screen
         name="workout-session"
         options={{ href: null, tabBarStyle: { display: 'none' } }}

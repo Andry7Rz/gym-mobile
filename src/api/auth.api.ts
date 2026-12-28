@@ -38,9 +38,15 @@ export function normalizeUser(raw: unknown): User {
   }
 
   const base = container as unknown as User;
+  const avatarId =
+    typeof container.avatar_id === 'string' && container.avatar_id.trim().length > 0
+      ? container.avatar_id
+      : null;
+
   return {
     ...base,
     role_code: roleCode,
+    avatar_id: avatarId,
   };
 }
 

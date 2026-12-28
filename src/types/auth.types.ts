@@ -16,20 +16,39 @@ export type TrainerSpecialty =
 export interface TrainerProfile {
   id?: string | number;
   user_id?: string | number;
-  specialty: TrainerSpecialty;
+  specialty: TrainerSpecialty | string;
+  bio?: string | null;
   biography?: string | null;
+  experience_years?: number | null;
   years_experience?: number | null;
   phone?: string | null;
   invite_code?: string | null;
+  status?: string | null;
+}
+
+export interface LinkedTrainerSummary {
+  trainer_id: string | number;
+  first_name: string;
+  last_name: string;
+  full_name: string;
+  email: string;
+  avatar_id: string | null;
+  specialty: string | null;
+  status: string;
+  assigned_at: string | null;
 }
 
 export interface ClientProfile {
   id?: string | number;
   user_id?: string | number;
   height?: number | null;
+  height_cm?: number | null;
+  weight_kg?: number | null;
   initial_body_fat_percentage?: number | null;
   primary_goal: PrimaryGoal;
+  goal?: PrimaryGoal | string | null;
   experience_level: ExperienceLevel;
+  fitness_level?: ExperienceLevel | string | null;
   medical_condition?: string | null;
 }
 
@@ -38,11 +57,15 @@ export interface User {
   first_name: string;
   last_name: string;
   email: string;
+  avatar_id?: string | null;
   birth_date?: string | null;
+  age?: number | null;
   gender?: Gender | null;
+  created_at?: string | null;
   role_code: RoleCode;
   client_profile?: ClientProfile | null;
   trainer_profile?: TrainerProfile | null;
+  linked_trainer?: LinkedTrainerSummary | null;
 }
 
 export interface LoginPayload {

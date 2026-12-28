@@ -11,6 +11,7 @@ interface AuthState {
   isLoading: boolean;
   login: (token: string, initialUser?: User) => Promise<User>;
   refreshProfile: () => Promise<User>;
+  updateUser: (patch: Partial<User>) => void;
   logout: () => Promise<void>;
   hydrateSession: () => Promise<void>;
 }
@@ -58,6 +59,12 @@ export const useAuthStore = create<AuthState>((set) => ({
     const fullUser = await getMyProfileApi();
     set({ user: fullUser, isAuthenticated: true, isLoading: false });
     return fullUser;
+  },
+
+  updateUser: (patch: Partial<User>) => {
+    set((state) => ({
+      user: state.user ? { ...state.user, ...patch } : state.user,
+    }));
   },
 
   logout: async () => {

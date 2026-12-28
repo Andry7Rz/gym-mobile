@@ -17,7 +17,17 @@ import {
   normalize,
 } from './exercise.utils';
 
-const ExerciseCard = memo(function ExerciseCard({ item }: { item: Exercise }) {
+type ExerciseBasePath = '/(client)/exercise/[id]' | '/(trainer)/exercise/[id]';
+
+const ExerciseCard = memo(function ExerciseCard({
+  item,
+  exerciseBasePath,
+  returnTo,
+}: {
+  item: Exercise;
+  exerciseBasePath: ExerciseBasePath;
+  returnTo: string;
+}) {
   const c = useThemeColors();
   const diff = difficultyInfo(item.difficulty, item.difficulty_level);
   const subtitle = [item.primary_muscle, item.equipment].filter(Boolean).join(' · ');
@@ -29,10 +39,10 @@ const ExerciseCard = memo(function ExerciseCard({ item }: { item: Exercise }) {
       onPress={() => {
         void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         router.push({
-          pathname: '/(client)/exercise/[id]',
+          pathname: exerciseBasePath,
           params: {
             id: String(item.id),
-            returnTo: '/(client)/workouts',
+            returnTo,
           },
         });
       }}
@@ -114,7 +124,15 @@ function EmptyState({ icon, title, subtitle, actionLabel, onAction }: EmptyProps
   );
 }
 
-export function ExerciseCatalog() {
+export interface ExerciseCatalogProps {
+  exerciseBasePath?: ExerciseBasePath;
+  returnTo?: string;
+}
+
+export function ExerciseCatalog({
+  exerciseBasePath = '/(client)/exercise/[id]',
+  returnTo = '/(client)/workouts',
+}: ExerciseCatalogProps = {}) {
   const c = useThemeColors();
   const { data, isLoading, isError, refetch, isRefetching } = useExercises();
   const [query, setQuery] = useState('');
@@ -129,7 +147,16 @@ export function ExerciseCatalog() {
     });
   }, [data, query, filter]);
 
-  const renderItem = useCallback(({ item }: { item: Exercise }) => <ExerciseCard item={item} />, []);
+  const renderItem = useCallback(
+    ({ item }: { item: Exercise }) => (
+      <ExerciseCard
+        item={item}
+        exerciseBasePath={exerciseBasePath}
+        returnTo={returnTo}
+      />
+    ),
+    [exerciseBasePath, returnTo],
+  );
   const keyExtractor = useCallback((item: Exercise) => String(item.id), []);
 
   const resetFilter = () => {

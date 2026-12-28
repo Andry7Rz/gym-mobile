@@ -5,6 +5,7 @@ import type {
   GeneratedRoutine,
   Routine,
   RoutineGoal,
+  RoutineOrigin,
 } from '../api/routine.api';
 import { dayName } from '../components/workouts/routine.utils';
 
@@ -32,18 +33,18 @@ export interface RoutineDraft {
   name: string;
   description: string;
   goal: RoutineGoal;
-  origin: 'CLIENT' | 'AI';
+  origin: RoutineOrigin;
   days: DraftDay[];
 }
 
 let keySeq = 0;
 const nextKey = (prefix: string) => `${prefix}${++keySeq}`;
 
-const emptyDraft = (): RoutineDraft => ({
+const emptyDraft = (origin: RoutineOrigin = 'CLIENT'): RoutineDraft => ({
   name: '',
   description: '',
   goal: 'HYPERTROPHY',
-  origin: 'CLIENT',
+  origin,
   days: [],
 });
 
@@ -67,7 +68,7 @@ function draftFromRoutine(routine: Routine): RoutineDraft {
     name: routine.name,
     description: routine.description ?? '',
     goal: routine.goal,
-    origin: routine.origin === 'AI' ? 'AI' : 'CLIENT',
+    origin: routine.origin,
     days: sortDays(
       routine.days.map((d) => ({
         key: nextKey('d'),
@@ -151,7 +152,7 @@ interface DraftState {
   aiMessage: string | null;
   draft: RoutineDraft;
 
-  startCreate: () => void;
+  startCreate: (origin?: RoutineOrigin) => void;
   startEdit: (routine: Routine) => void;
   startAiPreview: (draft: RoutineDraft, aiHistoryId: number | null, message: string | null) => void;
   reset: () => void;
@@ -190,7 +191,7 @@ export const useRoutineDraftStore = create<DraftState>((set) => {
     ...base,
     draft: emptyDraft(),
 
-    startCreate: () => set({ ...base, draft: emptyDraft() }),
+    startCreate: (origin = 'CLIENT') => set({ ...base, draft: emptyDraft(origin) }),
     startEdit: (routine) =>
       set({
         ...base,

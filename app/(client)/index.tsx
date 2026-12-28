@@ -18,6 +18,7 @@ import { Button } from '../../src/components/ui/Button';
 import { Card } from '../../src/components/ui/Card';
 import { ScreenContainer } from '../../src/components/ui/ScreenContainer';
 import { Skeleton } from '../../src/components/ui/Skeleton';
+import { ProfileCornerButton } from '../../src/components/ui/UserAvatar';
 import { useAuthStore } from '../../src/store/auth.store';
 import { useCoachStore } from '../../src/store/coach.store';
 import { useThemeColors } from '../../src/store/theme.store';
@@ -115,11 +116,14 @@ export default function ClientHomeScreen() {
     >
       {/* 1. Encabezado + racha */}
       <View className="gap-4">
-        <View className="gap-0.5">
-          <Text className="text-2xl font-bold text-primary dark:text-dark-primary">
-            Hola{user ? `, ${user.first_name}` : ''}
-          </Text>
-          <Text className="text-sm text-secondary dark:text-dark-secondary">{todayLabel()}</Text>
+        <View className="flex-row items-center justify-between gap-3">
+          <View className="flex-1 gap-0.5">
+            <Text className="text-2xl font-bold text-primary dark:text-dark-primary">
+              Hola{user ? `, ${user.first_name}` : ''}
+            </Text>
+            <Text className="text-sm text-secondary dark:text-dark-secondary">{todayLabel()}</Text>
+          </View>
+          <ProfileCornerButton />
         </View>
         {analytics.isLoading ? (
           <Skeleton height={64} />

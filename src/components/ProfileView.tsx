@@ -193,7 +193,10 @@ export function ProfileView() {
               <View>
                 <InfoRow
                   label="Especialidad"
-                  value={SPECIALTY_LABELS[user.trainer_profile.specialty]}
+                  value={
+                    SPECIALTY_LABELS[user.trainer_profile.specialty as TrainerSpecialty] ??
+                    user.trainer_profile.specialty
+                  }
                 />
                 {user.trainer_profile.years_experience != null ? (
                   <InfoRow

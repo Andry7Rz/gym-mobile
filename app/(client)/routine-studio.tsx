@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { Alert, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
-import { router } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { Alert, BackHandler, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { ChevronLeft, Copy, Plus, Sparkles } from 'lucide-react-native';
 import { extractApiErrorMessage } from '../../src/api/client';
@@ -24,11 +24,13 @@ import {
   totalSets,
   volumeLevel,
 } from '../../src/components/workouts/routine.utils';
+import { useAuthStore } from '../../src/store/auth.store';
 import { buildDays, useRoutineDraftStore } from '../../src/store/routineDraft.store';
 import { useThemeColors } from '../../src/store/theme.store';
 
 export default function RoutineStudioScreen() {
   const c = useThemeColors();
+  const isTrainer = useAuthStore((s) => s.user?.role_code === 'TRN');
   const store = useRoutineDraftStore();
   const { draft, mode } = store;
 
@@ -56,10 +58,25 @@ export default function RoutineStudioScreen() {
   const title =
     mode === 'edit' ? 'Editar rutina' : mode === 'ai-preview' ? 'Plan del Arquitecto IA' : 'Routine Studio';
 
-  const leave = () => {
+  const leave = useCallback(() => {
     store.reset();
+    if (isTrainer) {
+      router.replace('/(trainer)/routines');
+      return;
+    }
     router.back();
-  };
+  }, [isTrainer, store]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!isTrainer) return undefined;
+      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+        leave();
+        return true;
+      });
+      return () => subscription.remove();
+    }, [isTrainer, leave]),
+  );
 
   const onToggleDay = (dow: number) => {
     const existing = days.find((d) => d.day_of_week === dow);
@@ -101,21 +118,24 @@ export default function RoutineStudioScreen() {
       name: draft.name.trim(),
       description: draft.description,
       goal: draft.goal,
-      origin: draft.origin,
+      origin: isTrainer ? ('TRAINER' as const) : draft.origin,
       days: buildDays(draft),
     };
     try {
       if (mode === 'edit' && store.editingRoutineId !== null) {
         await updateMut.mutateAsync({ id: store.editingRoutineId, payload: payloadBase });
-        if (store.activate && !store.originalActive) {
+        if (!isTrainer && store.activate && !store.originalActive) {
           await activateMut.mutateAsync(store.editingRoutineId);
         }
       } else {
-        await createMut.mutateAsync({ ...payloadBase, activate: store.activate });
+        await createMut.mutateAsync({
+          ...payloadBase,
+          activate: isTrainer ? false : store.activate,
+        });
       }
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       store.reset();
-      router.replace('/(client)/workouts');
+      router.replace(isTrainer ? '/(trainer)/routines' : '/(client)/workouts');
     } catch (e) {
       Alert.alert('No se pudo guardar', extractApiErrorMessage(e));
     }
@@ -127,19 +147,21 @@ export default function RoutineStudioScreen() {
       keyboardAvoiding
       footer={
         <View className="gap-3">
-          <View className="flex-row items-center justify-between">
-            <Text className="text-sm font-semibold text-primary dark:text-dark-primary">
-              Marcar como rutina activa
-            </Text>
-            <Switch
-              value={store.activate}
-              onValueChange={(v) => {
-                void Haptics.selectionAsync();
-                store.setActivate(v);
-              }}
-              trackColor={{ true: c.accent, false: c.border }}
-            />
-          </View>
+          {!isTrainer ? (
+            <View className="flex-row items-center justify-between">
+              <Text className="text-sm font-semibold text-primary dark:text-dark-primary">
+                Marcar como rutina activa
+              </Text>
+              <Switch
+                value={store.activate}
+                onValueChange={(v) => {
+                  void Haptics.selectionAsync();
+                  store.setActivate(v);
+                }}
+                trackColor={{ true: c.accent, false: c.border }}
+              />
+            </View>
+          ) : null}
           <Button title={saveLabel} loading={saving} haptic onPress={() => void save()} />
         </View>
       }
@@ -374,10 +396,10 @@ export default function RoutineStudioScreen() {
                 onRemove={() => store.removeExercise(day.day_of_week, ex.key)}
                 onInfo={() =>
                   router.push({
-                    pathname: '/(client)/exercise/[id]',
+                    pathname: isTrainer ? '/(trainer)/exercise/[id]' : '/(client)/exercise/[id]',
                     params: {
                       id: String(ex.exercise_id),
-                      returnTo: '/(client)/routine-studio',
+                      returnTo: isTrainer ? '/(trainer)/routine-studio' : '/(client)/routine-studio',
                     },
                   })
                 }

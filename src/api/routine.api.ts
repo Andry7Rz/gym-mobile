@@ -66,7 +66,7 @@ export interface CreateRoutinePayload {
   name: string;
   description: string;
   goal: RoutineGoal;
-  origin: 'CLIENT' | 'AI';
+  origin: RoutineOrigin;
   activate: boolean;
   days: RoutineDayPayload[];
 }
@@ -184,7 +184,10 @@ export function useMyRoutines() {
 
 function useInvalidateRoutines() {
   const qc = useQueryClient();
-  return () => qc.invalidateQueries({ queryKey: routineKeys.mine });
+  return () => {
+    void qc.invalidateQueries({ queryKey: routineKeys.mine });
+    void qc.invalidateQueries({ queryKey: ['trainer-routines'] });
+  };
 }
 
 export function useCreateRoutine() {
