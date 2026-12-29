@@ -19,10 +19,8 @@ import {
   CircleDot,
   FileText,
   LogOut,
-  Moon,
   Pencil,
   Phone,
-  Sun,
 } from 'lucide-react-native';
 import { extractApiErrorMessage } from '../../src/api/client';
 import {
@@ -41,9 +39,10 @@ import { Badge } from '../../src/components/ui/Badge';
 import { Button } from '../../src/components/ui/Button';
 import { Card } from '../../src/components/ui/Card';
 import { ScreenContainer } from '../../src/components/ui/ScreenContainer';
+import { ThemeToggleButton } from '../../src/components/ui/ThemeToggleButton';
 import { UserAvatar } from '../../src/components/ui/UserAvatar';
 import { useAuthStore } from '../../src/store/auth.store';
-import { useThemeColors, useThemeStore } from '../../src/store/theme.store';
+import { useThemeColors } from '../../src/store/theme.store';
 
 const TAB_NUM = { fontVariant: ['tabular-nums' as const] };
 
@@ -85,8 +84,6 @@ function InfoTile({
 
 export default function TrainerProfileScreen() {
   const themeColors = useThemeColors();
-  const mode = useThemeStore((s) => s.mode);
-  const setMode = useThemeStore((s) => s.setMode);
   const logout = useAuthStore((s) => s.logout);
   const queryClient = useQueryClient();
 
@@ -212,6 +209,9 @@ export default function TrainerProfileScreen() {
         <Text className="text-xl font-bold tracking-tight text-primary dark:text-dark-primary">
           Mi Perfil
         </Text>
+        <View className="ml-auto">
+          <ThemeToggleButton />
+        </View>
       </View>
 
       {/* Estado de carga inicial */}
@@ -371,100 +371,6 @@ export default function TrainerProfileScreen() {
             </Text>
 
             <Card className="overflow-hidden p-0">
-              {/* Selector de tema */}
-              <View className="flex-row items-center justify-between gap-3 px-4 py-3.5">
-                <View className="flex-row items-center gap-3">
-                  <View className="h-10 w-10 items-center justify-center rounded-xl bg-background dark:bg-dark-background">
-                    {mode === 'dark' ? (
-                      <Moon size={18} color={themeColors.accent} />
-                    ) : (
-                      <Sun size={18} color={themeColors.accent} />
-                    )}
-                  </View>
-                  <View className="gap-0.5">
-                    <Text className="text-sm font-semibold text-primary dark:text-dark-primary">
-                      Tema
-                    </Text>
-                    <Text className="text-xs text-secondary dark:text-dark-secondary">
-                      {mode === 'dark' ? 'Oscuro' : 'Claro'}
-                    </Text>
-                  </View>
-                </View>
-
-                <View className="flex-row rounded-xl border border-border bg-background p-1 dark:border-dark-border dark:bg-dark-background">
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Activar tema claro"
-                    onPress={() => {
-                      Haptics.selectionAsync().catch(() => undefined);
-                      setMode('light');
-                    }}
-                    className={`min-h-[36px] flex-row items-center gap-1.5 rounded-lg px-3 ${
-                      mode === 'light' ? 'bg-accent dark:bg-dark-accent' : ''
-                    }`}
-                  >
-                    <Sun
-                      size={14}
-                      color={
-                        mode === 'light'
-                          ? themeColors.accentForeground
-                          : themeColors.textSecondary
-                      }
-                    />
-                    <Text
-                      style={
-                        mode === 'light'
-                          ? { color: themeColors.accentForeground }
-                          : undefined
-                      }
-                      className={`text-xs font-semibold ${
-                        mode === 'light'
-                          ? ''
-                          : 'text-secondary dark:text-dark-secondary'
-                      }`}
-                    >
-                      Claro
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Activar tema oscuro"
-                    onPress={() => {
-                      Haptics.selectionAsync().catch(() => undefined);
-                      setMode('dark');
-                    }}
-                    className={`min-h-[36px] flex-row items-center gap-1.5 rounded-lg px-3 ${
-                      mode === 'dark' ? 'bg-accent dark:bg-dark-accent' : ''
-                    }`}
-                  >
-                    <Moon
-                      size={14}
-                      color={
-                        mode === 'dark'
-                          ? themeColors.accentForeground
-                          : themeColors.textSecondary
-                      }
-                    />
-                    <Text
-                      style={
-                        mode === 'dark'
-                          ? { color: themeColors.accentForeground }
-                          : undefined
-                      }
-                      className={`text-xs font-semibold ${
-                        mode === 'dark'
-                          ? ''
-                          : 'text-secondary dark:text-dark-secondary'
-                      }`}
-                    >
-                      Oscuro
-                    </Text>
-                  </Pressable>
-                </View>
-              </View>
-
-              <View className="h-[1px] bg-border dark:bg-dark-border" />
-
               {/* Cerrar sesión */}
               <Pressable
                 accessibilityRole="button"

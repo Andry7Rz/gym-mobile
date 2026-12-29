@@ -37,7 +37,7 @@ import { Button } from '../../src/components/ui/Button';
 import { Card } from '../../src/components/ui/Card';
 import { ScreenContainer } from '../../src/components/ui/ScreenContainer';
 import { Skeleton } from '../../src/components/ui/Skeleton';
-import { ProfileCornerButton, UserAvatar } from '../../src/components/ui/UserAvatar';
+import { ProfileCornerSpacer, UserAvatar } from '../../src/components/ui/UserAvatar';
 import { ExerciseCatalog } from '../../src/components/workouts/ExerciseCatalog';
 import {
   DAY_LETTERS,
@@ -133,7 +133,7 @@ function TrainerPlanCard({
             const on = activeDows.includes(idx + 1);
             return (
               <View
-                key={letter}
+                key={idx}
                 className={`h-7 flex-1 items-center justify-center rounded-md ${
                   on
                     ? 'bg-accent/15 dark:bg-dark-accent/20'
@@ -300,6 +300,12 @@ export default function TrainerRoutinesScreen() {
 
   const handleAssignToClient = (client: TrainerClientItem) => {
     if (!assignRoutine || assignMutation.isPending) return;
+    if (client.active_routine?.routine_id === assignRoutine.id) {
+      setFeedbackBanner(null);
+      setModalError(`${client.full_name} ya ha sido asignado a esta rutina.`);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => undefined);
+      return;
+    }
     setModalError(null);
     setFeedbackBanner(null);
     setAssigningClientId(client.client_id);
@@ -344,7 +350,7 @@ export default function TrainerRoutinesScreen() {
   return (
     <ScreenContainer>
       {/* Cabecera */}
-      <View className="mb-5 flex-row items-center justify-between gap-3">
+      <View className="mb-5 flex-row items-start justify-between gap-3">
         <View className="flex-1 gap-0.5">
           <Text className="text-[28px] font-bold tracking-tight text-primary dark:text-dark-primary">
             Rutinas
@@ -353,7 +359,7 @@ export default function TrainerRoutinesScreen() {
             Diseña planes para tus alumnos y consulta el catálogo
           </Text>
         </View>
-        <ProfileCornerButton href="/(trainer)/profile" />
+        <ProfileCornerSpacer />
       </View>
 
       {/* Control segmentado limpio */}
@@ -631,7 +637,7 @@ export default function TrainerRoutinesScreen() {
                           >
                             {client.full_name}
                           </Text>
-                          {hasThisRoutine ? <Badge label="Actual" tone="success" /> : null}
+                          {hasThisRoutine ? <Badge label="Ya asignado" tone="success" /> : null}
                         </View>
                         <Text
                           numberOfLines={1}
@@ -645,7 +651,7 @@ export default function TrainerRoutinesScreen() {
 
                       {isLoadingThis ? (
                         <ActivityIndicator size="small" color={c.accent} />
-                      ) : (
+                      ) : hasThisRoutine ? null : (
                         <View className="rounded-lg bg-accent/15 px-3 py-1.5 dark:bg-dark-accent/20">
                           <Text className="text-xs font-bold text-accent dark:text-dark-accent">
                             Asignar

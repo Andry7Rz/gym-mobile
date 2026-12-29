@@ -33,7 +33,7 @@ import {
   parseSafeDate,
 } from '../../src/components/progress/progress.utils';
 import { Skeleton } from '../../src/components/ui/Skeleton';
-import { ProfileCornerButton, UserAvatar } from '../../src/components/ui/UserAvatar';
+import { ProfileCornerSpacer, UserAvatar } from '../../src/components/ui/UserAvatar';
 import { dayName, todayDow } from '../../src/components/workouts/routine.utils';
 import { useAuthStore } from '../../src/store/auth.store';
 import { useRoutineDraftStore } from '../../src/store/routineDraft.store';
@@ -328,7 +328,7 @@ export default function ClientHomeScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
-          paddingTop: insets.top + 14,
+          paddingTop: insets.top + 20,
           paddingBottom: Math.max(insets.bottom, 20) + 20,
           paddingHorizontal: 20,
           gap: 22,
@@ -344,7 +344,7 @@ export default function ClientHomeScreen() {
       >
         {/* 1. Cabecera Editorial */}
         <View className="gap-3.5">
-          <View className="flex-row items-center justify-between gap-3">
+          <View className="flex-row items-start justify-between gap-3">
             <View className="flex-1 gap-1">
               <Text
                 style={[TAB_NUM, { letterSpacing: 1.1 }]}
@@ -359,7 +359,7 @@ export default function ClientHomeScreen() {
                 {greeting}
               </Text>
             </View>
-            <ProfileCornerButton href="/(client)/profile" />
+            <ProfileCornerSpacer />
           </View>
 
           {/* Banner condicional de sesión en vivo */}

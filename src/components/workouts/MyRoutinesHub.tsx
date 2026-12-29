@@ -13,6 +13,7 @@ import { Skeleton } from '../ui/Skeleton';
 import {
   DAY_LETTERS,
   DAY_NAMES,
+  isGenericDayName,
   ORIGIN_META,
   alpha,
   estimateMinutes,
@@ -70,7 +71,7 @@ function RoutineCard({ routine, onActivate, activating }: { routine: Routine; on
               const on = dows.includes(i + 1);
               return (
                 <View
-                  key={l}
+                  key={i}
                   className="h-7 flex-1 items-center justify-center rounded-md"
                   style={{ backgroundColor: on ? alpha(meta.color, 0.18) : 'transparent' }}
                 >
@@ -219,7 +220,7 @@ export function MyRoutinesHub() {
                     const isToday = dow === today;
                     return (
                       <Pressable
-                        key={l}
+                        key={i}
                         accessibilityRole="button"
                         accessibilityLabel={DAY_NAMES[i]}
                         onPress={() => {
@@ -259,7 +260,9 @@ export function MyRoutinesHub() {
                         {DAY_NAMES[selectedDow - 1]}
                         {selectedDow === today ? ' · Hoy' : ''}
                       </Text>
-                      <Text className="text-xl font-bold text-primary dark:text-dark-primary">{selectedDay.name}</Text>
+                      {!isGenericDayName(selectedDay.name) ? (
+                        <Text className="text-xl font-bold text-primary dark:text-dark-primary">{selectedDay.name}</Text>
+                      ) : null}
                     </View>
                     <View className="flex-row justify-between">
                       {[

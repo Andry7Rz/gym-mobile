@@ -34,7 +34,7 @@ import { Button } from '../../src/components/ui/Button';
 import { Card } from '../../src/components/ui/Card';
 import { ScreenContainer } from '../../src/components/ui/ScreenContainer';
 import { Skeleton } from '../../src/components/ui/Skeleton';
-import { ProfileCornerButton, UserAvatar } from '../../src/components/ui/UserAvatar';
+import { ProfileCornerSpacer, UserAvatar } from '../../src/components/ui/UserAvatar';
 import { useThemeColors } from '../../src/store/theme.store';
 
 function formatGoalAndLevel(client: TrainerClientItem): string {
@@ -128,7 +128,7 @@ export default function TrainerClientsScreen() {
       }
     >
       {/* Cabecera */}
-      <View className="flex-row items-center justify-between gap-3">
+      <View className="flex-row items-start justify-between gap-3">
         <View className="flex-1 gap-0.5">
           <Text className="text-[28px] font-bold tracking-tight text-primary dark:text-dark-primary">
             Mis Clientes
@@ -137,7 +137,7 @@ export default function TrainerClientsScreen() {
             Invita alumnos, aprueba solicitudes y revisa su avance
           </Text>
         </View>
-        <ProfileCornerButton href="/(trainer)/profile" />
+        <ProfileCornerSpacer />
       </View>
 
       {/* 1. Tarjeta compacta de código de invitación */}

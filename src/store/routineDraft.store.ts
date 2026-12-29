@@ -7,7 +7,7 @@ import type {
   RoutineGoal,
   RoutineOrigin,
 } from '../api/routine.api';
-import { dayName } from '../components/workouts/routine.utils';
+import { dayName, isGenericDayName } from '../components/workouts/routine.utils';
 
 export type DraftMode = 'create' | 'edit' | 'ai-preview';
 
@@ -73,7 +73,7 @@ function draftFromRoutine(routine: Routine): RoutineDraft {
       routine.days.map((d) => ({
         key: nextKey('d'),
         day_of_week: d.day_of_week,
-        name: d.name,
+        name: isGenericDayName(d.name) ? '' : d.name,
         exercises: [...d.exercises]
           .sort((a, b) => a.order_index - b.order_index)
           .map((e) => ({
@@ -230,7 +230,8 @@ export const useRoutineDraftStore = create<DraftState>((set) => {
         const copy: DraftDay = {
           key: nextKey('d'),
           day_of_week: toDow,
-          name: `${src.name} (copia)`,
+          // Si el nombre es solo el del día (ej. Lunes), se deja vacío: el día ya se indica arriba.
+          name: src.name.trim() === dayName(fromDow) ? '' : src.name,
           exercises: src.exercises.map((e) => ({ ...e, key: nextKey('e') })),
         };
         return { draft: { ...s.draft, days: sortDays([...s.draft.days, copy]) } };

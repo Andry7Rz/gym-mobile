@@ -41,7 +41,7 @@ import { Button } from '../../src/components/ui/Button';
 import { Card } from '../../src/components/ui/Card';
 import { ScreenContainer } from '../../src/components/ui/ScreenContainer';
 import { Skeleton } from '../../src/components/ui/Skeleton';
-import { ProfileCornerButton, UserAvatar } from '../../src/components/ui/UserAvatar';
+import { ProfileCornerSpacer, UserAvatar } from '../../src/components/ui/UserAvatar';
 import { useThemeColors } from '../../src/store/theme.store';
 
 type SessionFilter = 'pending' | 'all';
@@ -433,7 +433,7 @@ export default function TrainerActivityScreen() {
       }
     >
       {/* Cabecera */}
-      <View className="flex-row items-center justify-between gap-3">
+      <View className="flex-row items-start justify-between gap-3">
         <View className="flex-1 gap-0.5">
           <Text className="text-[28px] font-bold tracking-tight text-primary dark:text-dark-primary">
             Actividad
@@ -442,7 +442,7 @@ export default function TrainerActivityScreen() {
             Seguimiento diario y revisión de entrenamientos
           </Text>
         </View>
-        <ProfileCornerButton href="/(trainer)/profile" />
+        <ProfileCornerSpacer />
       </View>
 
       {/* Banner de confirmación / error */}

@@ -1,6 +1,6 @@
 import { Text, View } from 'react-native';
 
-const LABELS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+const LABELS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 
 function ymd(d: Date): string {
   const m = String(d.getMonth() + 1).padStart(2, '0');
@@ -26,7 +26,7 @@ export function WeekStrip({ sessionDates }: Props) {
         const isDone = done.has(key);
         const isToday = key === todayKey;
         return (
-          <View key={label} className="items-center gap-1.5">
+          <View key={i} className="items-center gap-1.5">
             <Text className="text-xs font-medium text-secondary dark:text-dark-secondary">{label}</Text>
             <View
               className={`h-10 w-10 items-center justify-center rounded-full border-2 ${

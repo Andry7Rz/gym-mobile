@@ -16,7 +16,7 @@ export function WeekDayPicker({ selected, onToggle }: Props) {
         const on = selected.includes(dow);
         return (
           <Pressable
-            key={letter + dow}
+            key={dow}
             accessibilityRole="button"
             accessibilityLabel={DAY_NAMES[i]}
             accessibilityState={{ selected: on }}

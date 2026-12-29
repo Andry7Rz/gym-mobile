@@ -16,13 +16,10 @@ import {
   Calendar,
   ChevronRight,
   LogOut,
-  Moon,
   Pencil,
   Ruler,
   Scale,
-  Sun,
   Target,
-  Users,
 } from 'lucide-react-native';
 import { extractApiErrorMessage } from '../../src/api/client';
 import {
@@ -36,9 +33,10 @@ import { Badge } from '../../src/components/ui/Badge';
 import { Button } from '../../src/components/ui/Button';
 import { Card } from '../../src/components/ui/Card';
 import { ScreenContainer } from '../../src/components/ui/ScreenContainer';
+import { ThemeToggleButton } from '../../src/components/ui/ThemeToggleButton';
 import { UserAvatar } from '../../src/components/ui/UserAvatar';
 import { useAuthStore } from '../../src/store/auth.store';
-import { useThemeColors, useThemeStore } from '../../src/store/theme.store';
+import { useThemeColors } from '../../src/store/theme.store';
 import { RoleCode } from '../../src/types/auth.types';
 
 const TAB_NUM = { fontVariant: ['tabular-nums' as const] };
@@ -62,14 +60,6 @@ const LEVEL_LABELS: Record<string, string> = {
   ADVANCED: 'Avanzado',
 };
 
-const SPECIALTY_LABELS: Record<string, string> = {
-  HYPERTROPHY: 'Hipertrofia',
-  STRENGTH: 'Fuerza',
-  FAT_LOSS: 'Pérdida de grasa',
-  HEALTH_AND_REHABILITATION: 'Salud y rehabilitación',
-  GENERAL_CONDITIONING: 'Acondicionamiento general',
-};
-
 function translateGoal(goal?: string | null): string {
   if (!goal) return 'Sin definir';
   return GOAL_LABELS[goal.toUpperCase()] ?? goal;
@@ -78,11 +68,6 @@ function translateGoal(goal?: string | null): string {
 function translateLevel(level?: string | null): string {
   if (!level) return '—';
   return LEVEL_LABELS[level.toUpperCase()] ?? level;
-}
-
-function translateSpecialty(specialty?: string | null): string {
-  if (!specialty) return 'Entrenador personal';
-  return SPECIALTY_LABELS[specialty.toUpperCase()] ?? specialty;
 }
 
 function extractJoinYear(iso?: string | null): string | null {
@@ -96,20 +81,6 @@ function formatMetric(value: number | null | undefined, unit: string): string {
   if (value == null || !Number.isFinite(value)) return '—';
   const formatted = Number.isInteger(value) ? String(value) : value.toFixed(1);
   return `${formatted} ${unit}`;
-}
-
-function trainerStatusBadge(status: string): {
-  label: string;
-  tone: 'success' | 'warning' | 'neutral';
-} {
-  const normalized = status.toUpperCase();
-  if (normalized === 'ACTIVE' || normalized === 'APPROVED') {
-    return { label: 'Activo', tone: 'success' };
-  }
-  if (normalized === 'PENDING') {
-    return { label: 'Pendiente', tone: 'warning' };
-  }
-  return { label: status, tone: 'neutral' };
 }
 
 function MetricTile({
@@ -143,8 +114,6 @@ function MetricTile({
 
 export default function ClientProfileScreen() {
   const themeColors = useThemeColors();
-  const mode = useThemeStore((s) => s.mode);
-  const setMode = useThemeStore((s) => s.setMode);
   const logout = useAuthStore((s) => s.logout);
   const queryClient = useQueryClient();
 
@@ -256,6 +225,9 @@ export default function ClientProfileScreen() {
         <Text className="text-xl font-bold tracking-tight text-primary dark:text-dark-primary">
           Mi Perfil
         </Text>
+        <View className="ml-auto">
+          <ThemeToggleButton />
+        </View>
       </View>
 
       {/* Estado de carga inicial */}
@@ -399,74 +371,6 @@ export default function ClientProfileScreen() {
             </Card>
           </View>
 
-          {/* 3. Tarjeta "Mi Entrenador" */}
-          <View className="gap-3">
-            <Text className="text-base font-bold text-primary dark:text-dark-primary">
-              Mi Entrenador
-            </Text>
-
-            {profile.linked_trainer ? (
-              <Card className="gap-4">
-                <View className="flex-row items-center gap-3.5">
-                  <UserAvatar
-                    size={50}
-                    avatarId={profile.linked_trainer.avatar_id}
-                    firstName={profile.linked_trainer.first_name}
-                    lastName={profile.linked_trainer.last_name}
-                    fullName={profile.linked_trainer.full_name}
-                  />
-                  <View className="flex-1 gap-1">
-                    <View className="flex-row items-center justify-between gap-2">
-                      <Text
-                        numberOfLines={1}
-                        className="flex-1 text-base font-bold text-primary dark:text-dark-primary"
-                      >
-                        {profile.linked_trainer.full_name}
-                      </Text>
-                      <Badge
-                        label={trainerStatusBadge(profile.linked_trainer.status).label}
-                        tone={trainerStatusBadge(profile.linked_trainer.status).tone}
-                      />
-                    </View>
-                    <Text className="text-xs text-secondary dark:text-dark-secondary">
-                      {translateSpecialty(profile.linked_trainer.specialty)}
-                    </Text>
-                  </View>
-                </View>
-
-                <Button
-                  title="Ir a mi Coach"
-                  variant="secondary"
-                  haptic
-                  onPress={() => router.push('/(client)/find-trainer')}
-                />
-              </Card>
-            ) : (
-              <Card className="gap-4">
-                <View className="flex-row items-center gap-3.5">
-                  <View className="h-12 w-12 items-center justify-center rounded-2xl bg-accent/10 dark:bg-dark-accent/15">
-                    <Users size={22} color={themeColors.accent} />
-                  </View>
-                  <View className="flex-1 gap-0.5">
-                    <Text className="text-base font-bold text-primary dark:text-dark-primary">
-                      Sin entrenador vinculado
-                    </Text>
-                    <Text className="text-xs leading-5 text-secondary dark:text-dark-secondary">
-                      Conecta con tu entrenador usando su código COACH-XXXX o explora tus opciones.
-                    </Text>
-                  </View>
-                </View>
-
-                <Button
-                  title="Ir a Coach"
-                  variant="secondary"
-                  haptic
-                  onPress={() => router.push('/(client)/find-trainer')}
-                />
-              </Card>
-            )}
-          </View>
-
           {/* 4. Tarjeta "Preferencias y Cuenta" */}
           <View className="gap-3">
             <Text className="text-base font-bold text-primary dark:text-dark-primary">
@@ -474,82 +378,6 @@ export default function ClientProfileScreen() {
             </Text>
 
             <Card className="p-0 overflow-hidden">
-              {/* Selector de tema */}
-              <View className="flex-row items-center justify-between gap-3 px-4 py-3.5">
-                <View className="flex-row items-center gap-3">
-                  <View className="h-10 w-10 items-center justify-center rounded-xl bg-background dark:bg-dark-background">
-                    {mode === 'dark' ? (
-                      <Moon size={18} color={themeColors.accent} />
-                    ) : (
-                      <Sun size={18} color={themeColors.accent} />
-                    )}
-                  </View>
-                  <View className="gap-0.5">
-                    <Text className="text-sm font-semibold text-primary dark:text-dark-primary">
-                      Tema
-                    </Text>
-                    <Text className="text-xs text-secondary dark:text-dark-secondary">
-                      {mode === 'dark' ? 'Oscuro' : 'Claro'}
-                    </Text>
-                  </View>
-                </View>
-
-                <View className="flex-row rounded-xl border border-border bg-background p-1 dark:border-dark-border dark:bg-dark-background">
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Activar tema claro"
-                    onPress={() => {
-                      Haptics.selectionAsync().catch(() => undefined);
-                      setMode('light');
-                    }}
-                    className={`min-h-[36px] flex-row items-center gap-1.5 rounded-lg px-3 ${
-                      mode === 'light' ? 'bg-accent dark:bg-dark-accent' : ''
-                    }`}
-                  >
-                    <Sun
-                      size={14}
-                      color={mode === 'light' ? '#FFFFFF' : themeColors.textSecondary}
-                    />
-                    <Text
-                      className={`text-xs font-semibold ${
-                        mode === 'light'
-                          ? 'text-white'
-                          : 'text-secondary dark:text-dark-secondary'
-                      }`}
-                    >
-                      Claro
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Activar tema oscuro"
-                    onPress={() => {
-                      Haptics.selectionAsync().catch(() => undefined);
-                      setMode('dark');
-                    }}
-                    className={`min-h-[36px] flex-row items-center gap-1.5 rounded-lg px-3 ${
-                      mode === 'dark' ? 'bg-accent dark:bg-dark-accent' : ''
-                    }`}
-                  >
-                    <Moon
-                      size={14}
-                      color={mode === 'dark' ? '#FFFFFF' : themeColors.textSecondary}
-                    />
-                    <Text
-                      className={`text-xs font-semibold ${
-                        mode === 'dark'
-                          ? 'text-white'
-                          : 'text-secondary dark:text-dark-secondary'
-                      }`}
-                    >
-                      Oscuro
-                    </Text>
-                  </Pressable>
-                </View>
-              </View>
-
-              <View className="h-[1px] bg-border dark:bg-dark-border" />
-
               {/* Cerrar sesión */}
               <Pressable
                 accessibilityRole="button"

@@ -98,6 +98,11 @@ export function UserAvatar({
   );
 }
 
+/** Hueco de 44x44 que reserva el sitio del círculo de perfil flotante en las cabeceras. */
+export function ProfileCornerSpacer() {
+  return <View className="h-11 w-11" />;
+}
+
 export function ProfileCornerButton({
   href,
 }: {

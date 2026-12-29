@@ -19,7 +19,7 @@ import { Button } from '../../src/components/ui/Button';
 import { Card } from '../../src/components/ui/Card';
 import { ScreenContainer } from '../../src/components/ui/ScreenContainer';
 import { Skeleton } from '../../src/components/ui/Skeleton';
-import { ProfileCornerButton, UserAvatar } from '../../src/components/ui/UserAvatar';
+import { ProfileCornerSpacer, UserAvatar } from '../../src/components/ui/UserAvatar';
 import { useAuthStore } from '../../src/store/auth.store';
 import { useThemeColors } from '../../src/store/theme.store';
 
@@ -171,7 +171,7 @@ export default function TrainerMessagesScreen() {
   return (
     <ScreenContainer>
       {/* Cabecera */}
-      <View className="mb-5 flex-row items-center justify-between gap-3">
+      <View className="mb-5 flex-row items-start justify-between gap-3">
         <View className="flex-1 gap-0.5">
           <Text className="text-[28px] font-bold tracking-tight text-primary dark:text-dark-primary">
             Mensajes
@@ -180,7 +180,7 @@ export default function TrainerMessagesScreen() {
             Comunicación directa 1 a 1 con tus alumnos
           </Text>
         </View>
-        <ProfileCornerButton href="/(trainer)/profile" />
+        <ProfileCornerSpacer />
       </View>
 
       {conversationsQuery.isLoading && !conversationsQuery.data ? (

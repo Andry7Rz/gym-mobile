@@ -1,6 +1,6 @@
 import { Pressable, Text, View } from 'react-native';
 import { ScreenContainer } from '../../src/components/ui/ScreenContainer';
-import { ProfileCornerButton } from '../../src/components/ui/UserAvatar';
+import { ProfileCornerSpacer } from '../../src/components/ui/UserAvatar';
 import { useState } from 'react';
 import { ExerciseCatalog } from '../../src/components/workouts/ExerciseCatalog';
 import { MyRoutinesHub } from '../../src/components/workouts/MyRoutinesHub';
@@ -13,14 +13,14 @@ export default function ClientWorkoutsScreen() {
 
   return (
     <ScreenContainer>
-      <View className="mb-5 flex-row items-center justify-between gap-3">
+      <View className="mb-5 flex-row items-start justify-between gap-3">
         <View className="flex-1 gap-1">
           <Text className="text-2xl font-bold text-primary dark:text-dark-primary">Entreno</Text>
           <Text className="text-sm text-secondary dark:text-dark-secondary">
             Tus rutinas y el catálogo de ejercicios.
           </Text>
         </View>
-        <ProfileCornerButton />
+        <ProfileCornerSpacer />
       </View>
 
       <View className="mb-5 flex-row rounded-xl border border-border bg-card p-1 dark:border-dark-border dark:bg-dark-card">

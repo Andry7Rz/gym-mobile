@@ -41,7 +41,7 @@ import {
 import { Button } from '../../src/components/ui/Button';
 import { Card } from '../../src/components/ui/Card';
 import { ScreenContainer } from '../../src/components/ui/ScreenContainer';
-import { ProfileCornerButton, UserAvatar } from '../../src/components/ui/UserAvatar';
+import { ProfileCornerSpacer, UserAvatar } from '../../src/components/ui/UserAvatar';
 import { useAuthStore } from '../../src/store/auth.store';
 import { useThemeColors } from '../../src/store/theme.store';
 
@@ -379,7 +379,7 @@ export default function FindTrainerScreen() {
         />
       }
     >
-      <View className="mb-6 flex-row items-center justify-between gap-3">
+      <View className="mb-6 flex-row items-start justify-between gap-3">
         <View className="flex-1 gap-0.5">
           <Text className="text-[28px] font-bold tracking-tight text-primary dark:text-dark-primary">
             Coach
@@ -392,7 +392,7 @@ export default function FindTrainerScreen() {
                 : 'Conecta con un entrenador personal'}
           </Text>
         </View>
-        <ProfileCornerButton />
+        <ProfileCornerSpacer />
       </View>
 
       {profileQuery.isLoading && !profileQuery.data ? (

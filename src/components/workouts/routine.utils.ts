@@ -2,7 +2,7 @@ import type { Exercise } from '../../api/exercise.api';
 import type { Routine, RoutineGoal, RoutineOrigin } from '../../api/routine.api';
 import { muscleGroupLabel, normalize } from './exercise.utils';
 
-export const DAY_LETTERS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'] as const;
+export const DAY_LETTERS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'] as const;
 export const DAY_NAMES = [
   'Lunes',
   'Martes',
@@ -17,6 +17,12 @@ export const DAY_NAMES = [
 export function todayDow(): number {
   const d = new Date().getDay();
   return d === 0 ? 7 : d;
+}
+
+/** True si el nombre del día es vacío o solo repite un día de la semana (p. ej. "Lunes" o "Lunes (copia)"). */
+export function isGenericDayName(name: string): boolean {
+  const base = normalize(name.replace(/\s*\(copia\)\s*$/i, ''));
+  return base === '' || DAY_NAMES.some((n) => normalize(n) === base);
 }
 
 export function dayName(dow: number): string {

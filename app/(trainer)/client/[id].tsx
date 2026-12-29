@@ -349,6 +349,12 @@ export default function TrainerClientDetailScreen() {
 
   const handleAssignRoutine = (routine: Routine) => {
     if (!clientId || assignMutation.isPending) return;
+    if (client?.active_routine?.routine_id === routine.id) {
+      setAssignFeedback(null);
+      setModalError(`Este alumno ya ha sido asignado a la rutina "${routine.name}".`);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => undefined);
+      return;
+    }
     setModalError(null);
     setAssignFeedback(null);
     setAssigningRoutineId(routine.id);
@@ -1071,7 +1077,7 @@ export default function TrainerClientDetailScreen() {
                           >
                             {routine.name}
                           </Text>
-                          {isCurrent ? <Badge label="Actual" tone="success" /> : null}
+                          {isCurrent ? <Badge label="Ya asignado" tone="success" /> : null}
                         </View>
                         <Text
                           style={TAB_NUM}
@@ -1084,7 +1090,7 @@ export default function TrainerClientDetailScreen() {
 
                       {isLoadingThis ? (
                         <ActivityIndicator size="small" color={c.accent} />
-                      ) : (
+                      ) : isCurrent ? null : (
                         <View className="rounded-lg bg-accent/15 px-3 py-1.5 dark:bg-dark-accent/20">
                           <Text className="text-xs font-bold text-accent dark:text-dark-accent">
                             Asignar

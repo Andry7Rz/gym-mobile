@@ -32,7 +32,7 @@ import {
 } from '../../src/api/ai.api';
 import { extractApiErrorMessage } from '../../src/api/client';
 import { Button } from '../../src/components/ui/Button';
-import { ProfileCornerButton } from '../../src/components/ui/UserAvatar';
+import { ProfileCornerSpacer } from '../../src/components/ui/UserAvatar';
 import { useThemeColors } from '../../src/store/theme.store';
 
 type QuickPrompt = {
@@ -310,7 +310,7 @@ export default function TrainerAiScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         {/* Cabecera superior */}
-        <View className="flex-row items-center justify-between gap-2 border-b border-border/80 px-5 pb-3 pt-2 dark:border-dark-border/80">
+        <View className="flex-row items-start justify-between gap-2 border-b border-border/80 px-5 pb-3 pt-5 dark:border-dark-border/80">
           <View className="flex-1 gap-0.5">
             <Text
               numberOfLines={1}
@@ -346,7 +346,7 @@ export default function TrainerAiScreen() {
               )}
             </Pressable>
 
-            <ProfileCornerButton href="/(trainer)/profile" />
+            <ProfileCornerSpacer />
           </View>
         </View>
 

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
@@ -10,7 +10,7 @@ import { loginApi } from '../../src/api/auth.api';
 import { extractApiErrorMessage } from '../../src/api/client';
 import { AuthBanner } from '../../src/components/ui/AuthBanner';
 import { Button } from '../../src/components/ui/Button';
-import { Input } from '../../src/components/ui/Input';
+import { Input, TextInputHandle } from '../../src/components/ui/Input';
 import { ScreenContainer } from '../../src/components/ui/ScreenContainer';
 import { ThemeToggleButton } from '../../src/components/ui/ThemeToggleButton';
 import { LoginFormValues, loginSchema } from '../../src/schemas/auth.schemas';
@@ -21,6 +21,7 @@ export default function LoginScreen() {
   const themeColors = useThemeColors();
   const loginStore = useAuthStore((state) => state.login);
   const [serverError, setServerError] = useState<string | null>(null);
+  const passwordRef = useRef<TextInputHandle>(null);
 
   const {
     control,
@@ -126,6 +127,8 @@ export default function LoginScreen() {
                 keyboardType="email-address"
                 textContentType="emailAddress"
                 returnKeyType="next"
+                submitBehavior="submit"
+                onSubmitEditing={() => passwordRef.current?.focus()}
                 value={value}
                 onBlur={onBlur}
                 onChangeText={onChange}
@@ -139,6 +142,7 @@ export default function LoginScreen() {
             name="password"
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
+                inputRef={passwordRef}
                 label="Contraseña"
                 placeholder="Tu contraseña"
                 isPassword

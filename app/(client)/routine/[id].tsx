@@ -27,6 +27,7 @@ import { Skeleton } from '../../../src/components/ui/Skeleton';
 import {
   DAY_LETTERS,
   DAY_NAMES,
+  isGenericDayName,
   ORIGIN_META,
   alpha,
   estimateMinutes,
@@ -455,7 +456,9 @@ export default function RoutineDetailScreen() {
       {day ? (
         <View className="mb-6 gap-3">
           <View className="mb-0.5 gap-0.5">
-            <Text className="text-xl font-bold text-primary dark:text-dark-primary">{day.name}</Text>
+            {!isGenericDayName(day.name) ? (
+              <Text className="text-xl font-bold text-primary dark:text-dark-primary">{day.name}</Text>
+            ) : null}
             <Text
               className="text-sm text-secondary dark:text-dark-secondary"
               style={{ fontVariant: ['tabular-nums'] }}

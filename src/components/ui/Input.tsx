@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { ComponentRef, Ref, useState } from 'react';
 import { Pressable, Text, TextInput, TextInputProps, View } from 'react-native';
 import { Eye, EyeOff } from 'lucide-react-native';
 import { useThemeColors } from '../../store/theme.store';
+
+export type TextInputHandle = ComponentRef<typeof TextInput>;
 
 type Props = TextInputProps & {
   label?: string;
@@ -9,6 +11,7 @@ type Props = TextInputProps & {
   helperText?: string;
   isPassword?: boolean;
   suffix?: string;
+  inputRef?: Ref<TextInputHandle>;
 };
 
 export function Input({
@@ -17,6 +20,7 @@ export function Input({
   helperText,
   isPassword = false,
   suffix,
+  inputRef,
   secureTextEntry,
   multiline,
   onFocus,
@@ -54,6 +58,7 @@ export function Input({
         className={`min-h-[56px] flex-row items-center rounded-2xl border-[1.5px] bg-card dark:bg-dark-card ${borderClass}`}
       >
         <TextInput
+          ref={inputRef}
           placeholderTextColor={themeColors.textSecondary}
           selectionColor={themeColors.accent}
           secureTextEntry={shouldHide}

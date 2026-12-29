@@ -17,7 +17,6 @@ import {
   Clock,
   Lock,
   Mail,
-  MessageCircle,
   Phone,
   UserMinus,
   Users,
@@ -358,23 +357,6 @@ export default function TrainerPublicProfileScreen() {
               </View>
             ) : (
               <View className="gap-2">
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
-                    router.push(`/(client)/chat/${trainer.trainer_id}`);
-                  }}
-                  className="min-h-[52px] flex-row items-center justify-center gap-2 rounded-2xl bg-accent px-6 active:scale-[0.98] active:opacity-90 dark:bg-dark-accent"
-                >
-                  <MessageCircle size={18} color={c.accentForeground} />
-                  <Text
-                    style={{ color: c.accentForeground }}
-                    className="text-base font-bold tracking-tight"
-                  >
-                    Enviar mensaje
-                  </Text>
-                </Pressable>
-
                 <Pressable
                   accessibilityRole="button"
                   disabled={unlinkMutation.isPending}
