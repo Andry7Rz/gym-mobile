@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { Alert, BackHandler, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { ChevronLeft, Copy, Plus, Sparkles } from 'lucide-react-native';
+import { ChevronLeft, Copy, Globe, Plus, Sparkles } from 'lucide-react-native';
 import { extractApiErrorMessage } from '../../src/api/client';
 import {
   useActivateRoutine,
@@ -30,7 +30,9 @@ import { useThemeColors } from '../../src/store/theme.store';
 
 export default function RoutineStudioScreen() {
   const c = useThemeColors();
-  const isTrainer = useAuthStore((s) => s.user?.role_code === 'TRN');
+  const userRole = useAuthStore((s) => s.user?.role_code);
+  const isTrainer = userRole === 'TRN';
+  const canPublish = userRole === 'TRN' || userRole === 'ADM';
   const store = useRoutineDraftStore();
   const { draft, mode } = store;
 
@@ -119,6 +121,7 @@ export default function RoutineStudioScreen() {
       description: draft.description,
       goal: draft.goal,
       origin: isTrainer ? ('TRAINER' as const) : draft.origin,
+      ...(canPublish ? { is_public: draft.isPublic } : {}),
       days: buildDays(draft),
     };
     try {
@@ -233,6 +236,31 @@ export default function RoutineStudioScreen() {
           </Text>
           <WeekDayPicker selected={selectedDows} onToggle={onToggleDay} />
         </View>
+        {canPublish ? (
+          <View className="flex-row items-center justify-between gap-3 border-t border-border/60 pt-3.5 dark:border-dark-border/60">
+            <View className="flex-1 flex-row items-center gap-2.5">
+              <View className="h-9 w-9 items-center justify-center rounded-lg bg-accent/10 dark:bg-dark-accent/15">
+                <Globe size={18} color={c.accent} />
+              </View>
+              <View className="flex-1 gap-0.5">
+                <Text className="text-sm font-semibold text-primary dark:text-dark-primary">
+                  Publicar en Biblioteca de Coaches
+                </Text>
+                <Text className="text-xs text-secondary dark:text-dark-secondary">
+                  Visible para que cualquier alumno pueda guardarla
+                </Text>
+              </View>
+            </View>
+            <Switch
+              value={draft.isPublic}
+              onValueChange={(v) => {
+                void Haptics.selectionAsync();
+                store.setIsPublic(v);
+              }}
+              trackColor={{ true: c.accent, false: c.border }}
+            />
+          </View>
+        ) : null}
       </Card>
 
       {day ? (

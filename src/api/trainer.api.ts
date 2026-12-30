@@ -402,6 +402,8 @@ export interface TrainerClientItem {
 
 export interface TrainerRoutine extends Routine {
   assigned_clients_count: number;
+  is_public: boolean;
+  saves_count: number;
 }
 
 export type TrainerAlertReason = 'HIGH_RPE' | 'INACTIVE' | 'NO_ROUTINE';
@@ -681,6 +683,8 @@ export async function getTrainerRoutines(): Promise<TrainerRoutine[]> {
       goal,
       origin,
       is_active: Boolean(item.is_active),
+      is_public: Boolean(item.is_public),
+      saves_count: toNumber(item.saves_count, 0),
       assignment_id: toNullableNumber(item.assignment_id),
       trainer: isRecord(item.trainer) ? (item.trainer as unknown as Routine['trainer']) : null,
       days: normalizedDays,
@@ -987,6 +991,8 @@ export function useCloneRoutine() {
       cloneRoutine(id, payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['trainer-routines'] });
+      void queryClient.invalidateQueries({ queryKey: ['my-routines'] });
+      void queryClient.invalidateQueries({ queryKey: ['public-routines'] });
     },
   });
 }

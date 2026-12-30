@@ -16,6 +16,8 @@ import {
   ChevronRight,
   Copy,
   Dumbbell,
+  Globe,
+  Lock,
   Plus,
   UserPlus,
   Users,
@@ -23,6 +25,7 @@ import {
 } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { extractApiErrorMessage } from '../../src/api/client';
+import { useToggleRoutineVisibility } from '../../src/api/routine.api';
 import {
   type TrainerClientItem,
   type TrainerRoutine,
@@ -55,14 +58,18 @@ function TrainerPlanCard({
   onPress,
   onAssign,
   onDuplicate,
+  onToggleVisibility,
   isDuplicating,
+  isTogglingVisibility,
   disableActions,
 }: {
   routine: TrainerRoutine;
   onPress: () => void;
   onAssign: () => void;
   onDuplicate: () => void;
+  onToggleVisibility: () => void;
   isDuplicating: boolean;
+  isTogglingVisibility: boolean;
   disableActions: boolean;
 }) {
   const c = useThemeColors();
@@ -177,6 +184,63 @@ function TrainerPlanCard({
         </View>
       </Pressable>
 
+      {/* Control de visibilidad en Biblioteca de Coaches */}
+      <View className="flex-row items-center justify-between gap-3 border-t border-border/60 px-4 py-3 dark:border-dark-border/60">
+        <View className="flex-1 flex-row items-center gap-2">
+          {routine.is_public ? (
+            <Globe size={15} color={c.success} />
+          ) : (
+            <Lock size={15} color={c.textSecondary} />
+          )}
+          <Text
+            numberOfLines={1}
+            style={TAB_NUM}
+            className={`flex-1 text-xs font-semibold ${
+              routine.is_public
+                ? 'text-success'
+                : 'text-secondary dark:text-dark-secondary'
+            }`}
+          >
+            {routine.is_public
+              ? `Pública · ${routine.saves_count} ${routine.saves_count === 1 ? 'guardado' : 'guardados'}`
+              : 'Privada'}
+          </Text>
+        </View>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={
+            routine.is_public
+              ? `Ocultar rutina ${routine.name}`
+              : `Publicar rutina ${routine.name}`
+          }
+          disabled={disableActions}
+          onPress={onToggleVisibility}
+          className={`min-h-[38px] min-w-[84px] flex-row items-center justify-center rounded-xl border px-3.5 active:scale-[0.98] active:opacity-80 ${
+            routine.is_public
+              ? 'border-border bg-background dark:border-dark-border dark:bg-dark-background'
+              : 'border-accent/40 bg-accent/10 dark:border-dark-accent/40 dark:bg-dark-accent/15'
+          } ${disableActions && !isTogglingVisibility ? 'opacity-50' : ''}`}
+        >
+          {isTogglingVisibility ? (
+            <ActivityIndicator
+              size="small"
+              color={routine.is_public ? c.textSecondary : c.accent}
+            />
+          ) : (
+            <Text
+              className={`text-xs font-bold ${
+                routine.is_public
+                  ? 'text-secondary dark:text-dark-secondary'
+                  : 'text-accent dark:text-dark-accent'
+              }`}
+            >
+              {routine.is_public ? 'Ocultar' : 'Publicar'}
+            </Text>
+          )}
+        </Pressable>
+      </View>
+
       {/* Accesos directos rápidos */}
       <View className="flex-row gap-2.5 border-t border-border/60 bg-background/40 px-4 py-3 dark:border-dark-border/60 dark:bg-dark-background/30">
         <Pressable
@@ -228,10 +292,12 @@ export default function TrainerRoutinesScreen() {
   const clientsQuery = useMyClients();
   const assignMutation = useAssignRoutineToClient();
   const cloneMutation = useCloneRoutine();
+  const toggleVisibilityMutation = useToggleRoutineVisibility();
   const startCreate = useRoutineDraftStore((s) => s.startCreate);
   const startEdit = useRoutineDraftStore((s) => s.startEdit);
 
   const [duplicatingId, setDuplicatingId] = useState<number | null>(null);
+  const [togglingVisibilityId, setTogglingVisibilityId] = useState<number | null>(null);
   const [assignRoutine, setAssignRoutine] = useState<TrainerRoutine | null>(null);
   const [assigningClientId, setAssigningClientId] = useState<number | null>(null);
   const [modalError, setModalError] = useState<string | null>(null);
@@ -286,6 +352,44 @@ export default function TrainerRoutinesScreen() {
         },
         onError: (err) => {
           setDuplicatingId(null);
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(
+            () => undefined,
+          );
+          setFeedbackBanner({
+            type: 'error',
+            message: extractApiErrorMessage(err),
+          });
+        },
+      },
+    );
+  };
+
+  const handleToggleVisibility = (routine: TrainerRoutine) => {
+    if (toggleVisibilityMutation.isPending) return;
+    const nextPublic = !routine.is_public;
+    setFeedbackBanner(null);
+    setTogglingVisibilityId(routine.id);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+
+    toggleVisibilityMutation.mutate(
+      { routineId: routine.id, isPublic: nextPublic },
+      {
+        onSuccess: (res) => {
+          setTogglingVisibilityId(null);
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
+            () => undefined,
+          );
+          setFeedbackBanner({
+            type: 'success',
+            message:
+              res.message ||
+              (nextPublic
+                ? `"${routine.name}" publicada en la Biblioteca de Coaches.`
+                : `"${routine.name}" ahora es privada.`),
+          });
+        },
+        onError: (err) => {
+          setTogglingVisibilityId(null);
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(
             () => undefined,
           );
@@ -506,8 +610,12 @@ export default function TrainerRoutinesScreen() {
                   onPress={() => handleOpenRoutine(routine)}
                   onAssign={() => handleOpenAssignModal(routine)}
                   onDuplicate={() => handleDuplicateRoutine(routine)}
+                  onToggleVisibility={() => handleToggleVisibility(routine)}
                   isDuplicating={cloneMutation.isPending && duplicatingId === routine.id}
-                  disableActions={cloneMutation.isPending}
+                  isTogglingVisibility={
+                    toggleVisibilityMutation.isPending && togglingVisibilityId === routine.id
+                  }
+                  disableActions={cloneMutation.isPending || toggleVisibilityMutation.isPending}
                 />
               ))}
             </View>

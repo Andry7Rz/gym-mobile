@@ -81,6 +81,11 @@ export default function ClientTabsLayout() {
         <Tabs.Screen name="routine-studio" options={{ href: null }} />
         <Tabs.Screen name="ai-architect" options={{ href: null }} />
         <Tabs.Screen name="routine/[id]" options={{ href: null }} />
+        <Tabs.Screen name="public-routines" options={{ href: null }} />
+        <Tabs.Screen
+          name="public-routine/[id]"
+          options={{ href: null, tabBarStyle: { display: "none" } }}
+        />
         <Tabs.Screen name="progress" options={{ href: null }} />
         <Tabs.Screen name="ai-coach-setup" options={{ href: null }} />
         <Tabs.Screen name="trainer/[id]" options={{ href: null }} />

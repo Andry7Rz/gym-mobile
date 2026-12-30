@@ -1,5 +1,5 @@
 import type { Exercise } from '../../api/exercise.api';
-import type { Routine, RoutineGoal, RoutineOrigin } from '../../api/routine.api';
+import type { Routine, RoutineDifficulty, RoutineGoal, RoutineOrigin } from '../../api/routine.api';
 import { muscleGroupLabel, normalize } from './exercise.utils';
 
 export const DAY_LETTERS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'] as const;
@@ -38,6 +38,23 @@ export const GOAL_OPTIONS: { key: RoutineGoal; label: string }[] = [
 
 export function goalLabel(goal: RoutineGoal | string): string {
   return GOAL_OPTIONS.find((g) => g.key === goal)?.label ?? String(goal);
+}
+
+export const DIFFICULTY_OPTIONS: { key: RoutineDifficulty; label: string }[] = [
+  { key: 'BEGINNER', label: 'Principiante' },
+  { key: 'INTERMEDIATE', label: 'Intermedia' },
+  { key: 'ADVANCED', label: 'Avanzada' },
+];
+
+export function difficultyLabel(level?: string | null): string | null {
+  if (!level || !level.trim()) return null;
+  const normalized = level.trim().toUpperCase();
+  const match = DIFFICULTY_OPTIONS.find((d) => d.key === normalized);
+  if (match) return match.label;
+  if (normalized === 'PRINCIPIANTE') return 'Principiante';
+  if (normalized === 'INTERMEDIO' || normalized === 'INTERMEDIA') return 'Intermedia';
+  if (normalized === 'AVANZADO' || normalized === 'AVANZADA') return 'Avanzada';
+  return level.trim();
 }
 
 export interface OriginMeta {

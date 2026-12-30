@@ -2,7 +2,19 @@ import { useMemo, useState } from 'react';
 import { Alert, Modal, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { CalendarDays, Moon, Pencil, Play, Plus, Sparkles, X, Zap } from 'lucide-react-native';
+import {
+  CalendarDays,
+  ChevronRight,
+  Compass,
+  Moon,
+  Pencil,
+  Play,
+  Plus,
+  Sparkles,
+  X,
+  Zap,
+} from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { extractApiErrorMessage } from '../../api/client';
 import { Routine, useActivateRoutine, useMyRoutines } from '../../api/routine.api';
 import { useRoutineDraftStore } from '../../store/routineDraft.store';
@@ -118,6 +130,7 @@ function RoutineCard({ routine, onActivate, activating }: { routine: Routine; on
 
 export function MyRoutinesHub() {
   const c = useThemeColors();
+  const insets = useSafeAreaInsets();
   const { data, isLoading, isError, refetch, isRefetching } = useMyRoutines();
   const activate = useActivateRoutine();
   const startCreate = useRoutineDraftStore((s) => s.startCreate);
@@ -155,6 +168,11 @@ export function MyRoutinesHub() {
   const openAi = () => {
     setSheet(false);
     router.push('/(client)/ai-architect');
+  };
+  const openPublicPlans = () => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setSheet(false);
+    router.push('/(client)/public-routines');
   };
 
   const dayMetrics = selectedDay
@@ -199,15 +217,39 @@ export function MyRoutinesHub() {
             <Button title="Reintentar" variant="secondary" onPress={() => void refetch()} />
           </Card>
         ) : routines.length === 0 ? (
-          <Card className="items-center gap-3 py-10">
-            <View className="h-14 w-14 items-center justify-center rounded-2xl bg-accent/10 dark:bg-dark-accent/15">
-              <CalendarDays size={26} color={c.accent} />
-            </View>
-            <Text className="text-lg font-bold text-primary dark:text-dark-primary">Aún no tienes rutinas</Text>
-            <Text className="px-4 text-center text-sm text-secondary dark:text-dark-secondary">
-              Diseña la tuya en el Routine Studio o deja que el Arquitecto IA arme tu semana.
-            </Text>
-          </Card>
+          <View className="gap-4">
+            <Card className="items-center gap-3 py-10">
+              <View className="h-14 w-14 items-center justify-center rounded-2xl bg-accent/10 dark:bg-dark-accent/15">
+                <CalendarDays size={26} color={c.accent} />
+              </View>
+              <Text className="text-lg font-bold text-primary dark:text-dark-primary">Aún no tienes rutinas</Text>
+              <Text className="px-4 text-center text-sm text-secondary dark:text-dark-secondary">
+                Diseña la tuya en el Routine Studio o deja que el Arquitecto IA arme tu semana.
+              </Text>
+            </Card>
+
+            <Pressable
+              accessibilityRole="button"
+              onPress={openPublicPlans}
+              className="flex-row items-center gap-3.5 rounded-2xl border border-border bg-card p-4 active:opacity-80 dark:border-dark-border dark:bg-dark-card"
+            >
+              <View
+                className="h-11 w-11 items-center justify-center rounded-xl"
+                style={{ backgroundColor: alpha(ORIGIN_META.TRAINER.color, 0.14) }}
+              >
+                <Compass size={22} color={ORIGIN_META.TRAINER.color} />
+              </View>
+              <View className="flex-1 gap-0.5">
+                <Text className="text-base font-bold text-primary dark:text-dark-primary">
+                  Planes de Coaches
+                </Text>
+                <Text className="text-xs leading-4 text-secondary dark:text-dark-secondary">
+                  Explora rutinas verificadas y guárdalas en tu plan
+                </Text>
+              </View>
+              <ChevronRight size={18} color={c.textSecondary} />
+            </Pressable>
+          </View>
         ) : (
           <>
             {active && meta ? (
@@ -336,13 +378,38 @@ export function MyRoutinesHub() {
                 />
               ))}
             </View>
+
+            <Pressable
+              accessibilityRole="button"
+              onPress={openPublicPlans}
+              className="flex-row items-center gap-3.5 rounded-2xl border border-border bg-card p-4 active:opacity-80 dark:border-dark-border dark:bg-dark-card"
+            >
+              <View
+                className="h-11 w-11 items-center justify-center rounded-xl"
+                style={{ backgroundColor: alpha(ORIGIN_META.TRAINER.color, 0.14) }}
+              >
+                <Compass size={22} color={ORIGIN_META.TRAINER.color} />
+              </View>
+              <View className="flex-1 gap-0.5">
+                <Text className="text-base font-bold text-primary dark:text-dark-primary">
+                  Planes de Coaches
+                </Text>
+                <Text className="text-xs leading-4 text-secondary dark:text-dark-secondary">
+                  Explora rutinas verificadas y guárdalas en tu plan
+                </Text>
+              </View>
+              <ChevronRight size={18} color={c.textSecondary} />
+            </Pressable>
           </>
         )}
       </ScrollView>
 
       <Modal visible={sheet} transparent animationType="slide" onRequestClose={() => setSheet(false)}>
         <Pressable className="flex-1 bg-black/50" onPress={() => setSheet(false)} accessibilityLabel="Cerrar" />
-        <View className="gap-4 rounded-t-3xl border-t border-border bg-background px-5 pb-8 pt-5 dark:border-dark-border dark:bg-dark-background">
+        <View
+          style={{ paddingBottom: Math.max(insets.bottom, 28) }}
+          className="gap-3.5 rounded-t-3xl border-t border-border bg-background px-5 pt-5 dark:border-dark-border dark:bg-dark-background"
+        >
           <View className="flex-row items-center justify-between">
             <Text className="text-xl font-bold text-primary dark:text-dark-primary">Nueva rutina</Text>
             <Pressable
@@ -381,6 +448,21 @@ export function MyRoutinesHub() {
               <Text className="text-lg font-bold text-primary dark:text-dark-primary">Arquitecto IA (Gemini)</Text>
               <Text className="text-sm text-secondary dark:text-dark-secondary">
                 Armamos tu semana en segundos usando el catálogo real de GymLab.
+              </Text>
+            </View>
+          </Pressable>
+
+          <Pressable accessibilityRole="button" onPress={openPublicPlans} className="active:opacity-80">
+            <View
+              className="gap-2 rounded-2xl border p-4"
+              style={{ borderColor: alpha(ORIGIN_META.TRAINER.color, 0.5), backgroundColor: alpha(ORIGIN_META.TRAINER.color, 0.08) }}
+            >
+              <View className="h-11 w-11 items-center justify-center rounded-xl" style={{ backgroundColor: alpha(ORIGIN_META.TRAINER.color, 0.2) }}>
+                <Compass size={22} color={ORIGIN_META.TRAINER.color} />
+              </View>
+              <Text className="text-lg font-bold text-primary dark:text-dark-primary">Planes de Coaches</Text>
+              <Text className="text-sm text-secondary dark:text-dark-secondary">
+                Elige una rutina verificada creada por un entrenador.
               </Text>
             </View>
           </Pressable>

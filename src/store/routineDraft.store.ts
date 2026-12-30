@@ -34,6 +34,7 @@ export interface RoutineDraft {
   description: string;
   goal: RoutineGoal;
   origin: RoutineOrigin;
+  isPublic: boolean;
   days: DraftDay[];
 }
 
@@ -45,6 +46,7 @@ const emptyDraft = (origin: RoutineOrigin = 'CLIENT'): RoutineDraft => ({
   description: '',
   goal: 'HYPERTROPHY',
   origin,
+  isPublic: false,
   days: [],
 });
 
@@ -69,6 +71,7 @@ function draftFromRoutine(routine: Routine): RoutineDraft {
     description: routine.description ?? '',
     goal: routine.goal,
     origin: routine.origin,
+    isPublic: Boolean(routine.is_public),
     days: sortDays(
       routine.days.map((d) => ({
         key: nextKey('d'),
@@ -122,6 +125,7 @@ export function draftFromGenerated(generated: GeneratedRoutine, catalog: Exercis
     description: generated.description ?? '',
     goal: generated.goal ?? 'HYPERTROPHY',
     origin: 'AI',
+    isPublic: false,
     days: sortDays(days),
   };
 }
@@ -159,6 +163,7 @@ interface DraftState {
 
   setName: (name: string) => void;
   setGoal: (goal: RoutineGoal) => void;
+  setIsPublic: (value: boolean) => void;
   setActivate: (value: boolean) => void;
   toggleDay: (dow: number) => void;
   renameDay: (dow: number, name: string) => void;
@@ -207,6 +212,7 @@ export const useRoutineDraftStore = create<DraftState>((set) => {
 
     setName: (name) => set((s) => ({ draft: { ...s.draft, name } })),
     setGoal: (goal) => set((s) => ({ draft: { ...s.draft, goal } })),
+    setIsPublic: (isPublic) => set((s) => ({ draft: { ...s.draft, isPublic } })),
     setActivate: (activate) => set({ activate }),
 
     toggleDay: (dow) =>
