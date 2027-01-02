@@ -1,9 +1,10 @@
 import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import * as Haptics from 'expo-haptics';
+import { Settings } from 'lucide-react-native';
 import { getAvatarById } from '../../constants/avatars';
 import { useAuthStore } from '../../store/auth.store';
 import { useThemeColors, useThemeStore } from '../../store/theme.store';
+import { triggerHaptic } from '../../utils/haptics';
 
 type UserAvatarProps = {
   size?: number;
@@ -70,8 +71,6 @@ export function UserAvatar({
   }
 
   const initials = computeInitials(firstName, lastName, fullName);
-  const bgFallback = mode === 'dark' ? 'rgba(249, 115, 22, 0.18)' : 'rgba(234, 88, 12, 0.12)';
-  const ringFallback = mode === 'dark' ? 'rgba(249, 115, 22, 0.4)' : 'rgba(234, 88, 12, 0.3)';
 
   return (
     <View
@@ -79,11 +78,9 @@ export function UserAvatar({
         width: size,
         height: size,
         borderRadius: size / 2,
-        backgroundColor: bgFallback,
-        borderColor: ringFallback,
         borderWidth: 1.5,
       }}
-      className="items-center justify-center"
+      className="items-center justify-center border-accent/35 bg-accent/15 dark:border-dark-accent/40 dark:bg-dark-accent/20"
     >
       <Text
         style={{
@@ -98,18 +95,21 @@ export function UserAvatar({
   );
 }
 
-/** Hueco de 44x44 que reserva el sitio del círculo de perfil flotante en las cabeceras. */
+/** Hueco que reserva el sitio de los botones flotantes (Configuración + Perfil) en las cabeceras. */
 export function ProfileCornerSpacer() {
-  return <View className="h-11 w-11" />;
+  return <View className="h-11 w-[94px]" />;
 }
+
+type ProfileHref = '/(client)/profile' | '/(trainer)/profile' | '/(admin)/profile';
+type SettingsHref = '/(client)/settings' | '/(trainer)/settings' | '/(admin)/settings';
 
 export function ProfileCornerButton({
   href,
 }: {
-  href?: '/(client)/profile' | '/(trainer)/profile' | '/(admin)/profile';
+  href?: ProfileHref;
 } = {}) {
   const user = useAuthStore((s) => s.user);
-  const targetHref =
+  const targetHref: ProfileHref =
     href ??
     (user?.role_code === 'ADM'
       ? '/(admin)/profile'
@@ -118,7 +118,7 @@ export function ProfileCornerButton({
         : '/(client)/profile');
 
   const handlePress = () => {
-    Haptics.selectionAsync().catch(() => undefined);
+    triggerHaptic('selection');
     router.push(targetHref);
   };
 
@@ -137,5 +137,42 @@ export function ProfileCornerButton({
         lastName={user?.last_name}
       />
     </Pressable>
+  );
+}
+
+export function HeaderCornerActions({
+  profileHref,
+  settingsHref,
+}: {
+  profileHref?: ProfileHref;
+  settingsHref?: SettingsHref;
+} = {}) {
+  const user = useAuthStore((s) => s.user);
+  const themeColors = useThemeColors();
+
+  const resolvedSettingsHref: SettingsHref =
+    settingsHref ??
+    (user?.role_code === 'ADM'
+      ? '/(admin)/settings'
+      : user?.role_code === 'TRN'
+        ? '/(trainer)/settings'
+        : '/(client)/settings');
+
+  return (
+    <View className="flex-row items-center gap-2">
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Abrir configuración"
+        hitSlop={6}
+        onPress={() => {
+          triggerHaptic('selection');
+          router.push(resolvedSettingsHref);
+        }}
+        className="h-10 w-10 items-center justify-center rounded-full border border-border bg-card active:scale-95 active:opacity-80 dark:border-dark-border dark:bg-dark-card"
+      >
+        <Settings size={19} color={themeColors.textPrimary} strokeWidth={2} />
+      </Pressable>
+      <ProfileCornerButton href={profileHref} />
+    </View>
   );
 }

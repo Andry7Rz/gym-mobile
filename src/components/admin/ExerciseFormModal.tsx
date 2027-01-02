@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -21,6 +21,7 @@ import { extractApiErrorMessage } from '../../api/client';
 import type { Exercise } from '../../api/exercise.api';
 import { ExerciseFormValues, exerciseFormSchema } from '../../schemas/admin.schemas';
 import { useThemeColors } from '../../store/theme.store';
+import { getCachedVideoUri } from '../../utils/cacheManager';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { AdminSheet } from './AdminSheet';
@@ -29,7 +30,19 @@ const VALID_URL = /^https?:\/\/\S+$/i;
 
 function VideoPreview({ url }: { url: string }) {
   const themeColors = useThemeColors();
-  const player = useVideoPlayer(url, (p) => {
+  const [resolvedUrl, setResolvedUrl] = useState<string>(url);
+
+  useEffect(() => {
+    let active = true;
+    void getCachedVideoUri(url).then((uri) => {
+      if (active) setResolvedUrl(uri);
+    });
+    return () => {
+      active = false;
+    };
+  }, [url]);
+
+  const player = useVideoPlayer(resolvedUrl, (p) => {
     p.loop = true;
     p.muted = true;
     p.play();

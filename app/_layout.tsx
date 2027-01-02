@@ -1,14 +1,23 @@
 import '../global.css';
 
 import { useEffect, useRef, useState } from 'react';
+import { Platform, View } from 'react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'nativewind';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useAuthStore } from '../src/store/auth.store';
-import { useThemeColors, useThemeStore } from '../src/store/theme.store';
+import { useSettingsStore } from '../src/store/settings.store';
+import { useThemeColors, useThemeVars } from '../src/store/theme.store';
 import { hasCompletedProfile } from '../src/types/auth.types';
+import {
+  attachQueryCachePersistence,
+  hydrateQueryCache,
+} from '../src/utils/cacheManager';
+
+const KEEP_AWAKE_TAG = 'gymlab-user-preference';
 
 function NavigationGuard() {
   const router = useRouter();
@@ -82,38 +91,66 @@ export default function RootLayout() {
   const [queryClient] = useState(
     () =>
       new QueryClient({
-        defaultOptions: { queries: { retry: 1, staleTime: 30_000 } },
+        defaultOptions: {
+          queries: {
+            retry: 1,
+            staleTime: 5 * 60_000,
+            gcTime: 30 * 60_000,
+          },
+        },
       }),
   );
 
-  const mode = useThemeStore((state) => state.mode);
-  const hydrateTheme = useThemeStore((state) => state.hydrateTheme);
+  const mode = useSettingsStore((state) => state.themeMode);
+  const reduceMotion = useSettingsStore((state) => state.reduceMotion);
+  const keepScreenAwake = useSettingsStore((state) => state.keepScreenAwake);
+  const hydrateSettings = useSettingsStore((state) => state.hydrateSettings);
   const hydrateSession = useAuthStore((state) => state.hydrateSession);
   const themeColors = useThemeColors();
+  const themeVars = useThemeVars();
   const { setColorScheme } = useColorScheme();
 
   useEffect(() => {
-    void hydrateTheme();
+    void hydrateSettings();
     void hydrateSession();
-  }, [hydrateSession, hydrateTheme]);
+    void hydrateQueryCache(queryClient);
+    const unsubscribe = attachQueryCachePersistence(queryClient);
+    return () => unsubscribe();
+  }, [hydrateSession, hydrateSettings, queryClient]);
 
   useEffect(() => {
     setColorScheme(mode);
   }, [mode, setColorScheme]);
 
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    if (keepScreenAwake) {
+      activateKeepAwakeAsync(KEEP_AWAKE_TAG).catch(() => undefined);
+    } else {
+      deactivateKeepAwake(KEEP_AWAKE_TAG).catch(() => undefined);
+    }
+    return () => {
+      deactivateKeepAwake(KEEP_AWAKE_TAG).catch(() => undefined);
+    };
+  }, [keepScreenAwake]);
+
   return (
     <SafeAreaProvider>
-      <QueryClientProvider client={queryClient}>
-        <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
-        <NavigationGuard />
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            animation: 'fade',
-            contentStyle: { backgroundColor: themeColors.background },
-          }}
-        />
-      </QueryClientProvider>
+      <View
+        style={[{ flex: 1, backgroundColor: themeColors.background }, themeVars]}
+      >
+        <QueryClientProvider client={queryClient}>
+          <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
+          <NavigationGuard />
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              animation: reduceMotion ? 'none' : 'fade',
+              contentStyle: { backgroundColor: themeColors.background },
+            }}
+          />
+        </QueryClientProvider>
+      </View>
     </SafeAreaProvider>
   );
 }

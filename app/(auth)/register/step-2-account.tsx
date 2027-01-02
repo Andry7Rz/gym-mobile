@@ -13,6 +13,7 @@ import {
   registerAccountSchema,
 } from '../../../src/schemas/auth.schemas';
 import { useOnboardingStore } from '../../../src/store/onboarding.store';
+import { useFontScaleMultiplier } from '../../../src/store/settings.store';
 import { useThemeColors } from '../../../src/store/theme.store';
 
 function PasswordRequirements({ password }: { password: string }) {
@@ -81,6 +82,7 @@ function PasswordRequirements({ password }: { password: string }) {
 }
 
 export default function RegisterStep2AccountScreen() {
+  const fontScale = useFontScaleMultiplier();
   const registerDraft = useOnboardingStore((state) => state.registerDraft);
   const updateRegisterDraft = useOnboardingStore((state) => state.updateRegisterDraft);
 
@@ -128,10 +130,16 @@ export default function RegisterStep2AccountScreen() {
     >
       <View className="flex-1 pt-2">
         <View className="mb-7 gap-2">
-          <Text className="text-3xl font-bold tracking-tight text-primary dark:text-dark-primary">
+          <Text
+            style={{ fontSize: Math.round(28 * fontScale), lineHeight: Math.round(34 * fontScale) }}
+            className="font-bold tracking-tight text-primary dark:text-dark-primary"
+          >
             Tus datos de acceso
           </Text>
-          <Text className="text-base leading-6 text-secondary dark:text-dark-secondary">
+          <Text
+            style={{ fontSize: Math.round(15 * fontScale), lineHeight: Math.round(22 * fontScale) }}
+            className="text-secondary dark:text-dark-secondary"
+          >
             Crea tus credenciales para sincronizar tu perfil y rutinas en cualquier dispositivo.
           </Text>
         </View>

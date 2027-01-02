@@ -6,7 +6,6 @@ import { FloatingProfileButton } from "../../src/components/ui/FloatingProfileBu
 import { useThemeColors } from "../../src/store/theme.store";
 
 const PROFILE_BUTTON_ROUTES = [
-  "/",
   "/workouts",
   "/find-trainer",
   "/ai",
@@ -77,6 +76,10 @@ export default function ClientTabsLayout() {
           }}
         />
         <Tabs.Screen name="profile" options={{ href: null }} />
+        <Tabs.Screen
+          name="settings"
+          options={{ href: null, tabBarStyle: { display: "none" } }}
+        />
         <Tabs.Screen name="exercise/[id]" options={{ href: null }} />
         <Tabs.Screen name="routine-studio" options={{ href: null }} />
         <Tabs.Screen name="ai-architect" options={{ href: null }} />

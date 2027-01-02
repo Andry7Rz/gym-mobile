@@ -16,6 +16,7 @@ import {
   recoverPasswordSchema,
 } from '../../src/schemas/auth.schemas';
 import { useThemeColors } from '../../src/store/theme.store';
+import { triggerHaptic } from '../../src/utils/haptics';
 
 export default function RecoverPasswordScreen() {
   const themeColors = useThemeColors();
@@ -58,8 +59,15 @@ export default function RecoverPasswordScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Volver"
-          onPress={() => router.back()}
-          className="h-12 w-12 items-center justify-center rounded-lg border border-border bg-card active:opacity-80 dark:border-dark-border dark:bg-dark-card"
+          onPress={() => {
+            triggerHaptic('selection');
+            if (router.canGoBack()) {
+              router.back();
+            } else {
+              router.replace('/(auth)/login');
+            }
+          }}
+          className="h-12 w-12 items-center justify-center rounded-xl border border-border bg-card active:opacity-80 dark:border-dark-border dark:bg-dark-card"
         >
           <ArrowLeft size={20} color={themeColors.textPrimary} />
         </Pressable>

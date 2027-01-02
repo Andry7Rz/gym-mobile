@@ -8,7 +8,7 @@ import {
 } from '../../src/components/admin/AdminExercisesTab';
 import { AdminRoutinesTab } from '../../src/components/admin/AdminRoutinesTab';
 import { ScreenContainer } from '../../src/components/ui/ScreenContainer';
-import { ProfileCornerButton } from '../../src/components/ui/UserAvatar';
+import { HeaderCornerActions } from '../../src/components/ui/UserAvatar';
 
 type ContentSegment = 'exercises' | 'routines';
 
@@ -42,7 +42,10 @@ export default function AdminContentScreen() {
         <Text className="text-[26px] font-bold tracking-tight text-primary dark:text-dark-primary">
           Contenido
         </Text>
-        <ProfileCornerButton href="/(admin)/profile" />
+        <HeaderCornerActions
+          profileHref="/(admin)/profile"
+          settingsHref="/(admin)/settings"
+        />
       </View>
 
       <View className="flex-row rounded-2xl border border-border bg-card p-1 dark:border-dark-border dark:bg-dark-card">

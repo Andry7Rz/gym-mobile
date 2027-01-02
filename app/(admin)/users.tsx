@@ -9,7 +9,7 @@ import { AdminTrainersTab } from '../../src/components/admin/AdminTrainersTab';
 import { AdminUsersTab } from '../../src/components/admin/AdminUsersTab';
 import { CreateAdminUserModal } from '../../src/components/admin/CreateAdminUserModal';
 import { ScreenContainer } from '../../src/components/ui/ScreenContainer';
-import { ProfileCornerButton } from '../../src/components/ui/UserAvatar';
+import { HeaderCornerActions } from '../../src/components/ui/UserAvatar';
 
 type ManagementSegment = 'accounts' | 'trainers' | 'links';
 
@@ -79,7 +79,10 @@ export default function AdminUsersScreen() {
             <Plus size={16} color="#FFFFFF" strokeWidth={2.5} />
             <Text className="text-xs font-bold text-white">Nuevo</Text>
           </Pressable>
-          <ProfileCornerButton href="/(admin)/profile" />
+          <HeaderCornerActions
+            profileHref="/(admin)/profile"
+            settingsHref="/(admin)/settings"
+          />
         </View>
       </View>
 

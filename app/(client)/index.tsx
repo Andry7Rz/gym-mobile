@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   Pressable,
@@ -8,8 +8,20 @@ import {
   View,
 } from 'react-native';
 import { router } from 'expo-router';
-import * as Haptics from 'expo-haptics';
-import { ChevronRight } from 'lucide-react-native';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
+import {
+  CalendarDays,
+  ChevronRight,
+  Compass,
+  Dumbbell,
+} from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   useClientAnalytics,
@@ -22,117 +34,123 @@ import {
   type RoutineDay,
   useMyRoutines,
 } from '../../src/api/routine.api';
+import type { WorkoutSessionHistory } from '../../src/api/session.api';
+import { HomeProgressBento } from '../../src/components/home/HomeProgressBento';
 import {
-  TodayHeroCard,
-  type TodayHeroState,
-} from '../../src/components/home/TodayHeroCard';
-import { WeeklyRhythmCard } from '../../src/components/home/WeeklyRhythmCard';
+  SelectedDayCard,
+  type SelectedDayState,
+} from '../../src/components/home/SelectedDayCard';
 import {
-  formatKg,
-  formatShortDate,
-  parseSafeDate,
-} from '../../src/components/progress/progress.utils';
+  WeeklyStripSelector,
+  type WeeklyStripDayItem,
+} from '../../src/components/home/WeeklyStripSelector';
+import {
+  findNextTrainingDay,
+  formatRelativeSessionDate,
+  formatShortEditorialDate,
+  formatVolumeByUnit,
+  getCurrentWeekDays,
+  toLocalDateKey,
+} from '../../src/components/home/home.utils';
+import { parseSafeDate } from '../../src/components/progress/progress.utils';
+import { Badge } from '../../src/components/ui/Badge';
 import { Skeleton } from '../../src/components/ui/Skeleton';
-import { ProfileCornerSpacer, UserAvatar } from '../../src/components/ui/UserAvatar';
-import { dayName, todayDow } from '../../src/components/workouts/routine.utils';
+import {
+  HeaderCornerActions,
+  UserAvatar,
+} from '../../src/components/ui/UserAvatar';
+import { goalLabel, todayDow } from '../../src/components/workouts/routine.utils';
 import { useAuthStore } from '../../src/store/auth.store';
 import { useRoutineDraftStore } from '../../src/store/routineDraft.store';
+import {
+  useFontScaleMultiplier,
+  useSettingsStore,
+} from '../../src/store/settings.store';
 import { useThemeColors } from '../../src/store/theme.store';
 import { useWorkoutSessionStore } from '../../src/store/workoutSession.store';
+import { triggerHaptic } from '../../src/utils/haptics';
 
 const TAB_NUM = { fontVariant: ['tabular-nums' as const] };
 
-const WEEKDAYS_UPPER = [
-  'DOMINGO',
-  'LUNES',
-  'MARTES',
-  'MIÉRCOLES',
-  'JUEVES',
-  'VIERNES',
-  'SÁBADO',
-] as const;
+function LiveSessionBanner({
+  dayName,
+  onPress,
+}: {
+  dayName: string;
+  onPress: () => void;
+}) {
+  const c = useThemeColors();
+  const reduceMotion = useSettingsStore((s) => s.reduceMotion);
+  const pulse = useSharedValue(1);
 
-const MONTHS_UPPER = [
-  'ENE',
-  'FEB',
-  'MAR',
-  'ABR',
-  'MAY',
-  'JUN',
-  'JUL',
-  'AGO',
-  'SEP',
-  'OCT',
-  'NOV',
-  'DIC',
-] as const;
-
-function formatTodayEditorialDate(date: Date): string {
-  const weekday = WEEKDAYS_UPPER[date.getDay()] ?? '';
-  const month = MONTHS_UPPER[date.getMonth()] ?? '';
-  return `${weekday}, ${date.getDate()} ${month}`;
-}
-
-function formatDynamicGreeting(firstName: string | undefined): string {
-  const hour = new Date().getHours();
-  const base =
-    hour < 12 ? 'Buenos días' : hour < 19 ? 'Buenas tardes' : 'Buenas noches';
-  const cleanName = firstName?.trim();
-  return cleanName ? `${base}, ${cleanName}` : base;
-}
-
-function isSameLocalDay(isoDate: string, reference: Date): boolean {
-  const parsed = parseSafeDate(isoDate);
-  if (!parsed) return false;
-  return (
-    parsed.getFullYear() === reference.getFullYear() &&
-    parsed.getMonth() === reference.getMonth() &&
-    parsed.getDate() === reference.getDate()
-  );
-}
-
-function formatRelativeDayLabel(isoDate: string): string {
-  const parsed = parseSafeDate(isoDate);
-  if (!parsed) return formatShortDate(isoDate);
-
-  const now = new Date();
-  const todayMs = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const dateMs = new Date(
-    parsed.getFullYear(),
-    parsed.getMonth(),
-    parsed.getDate(),
-  ).getTime();
-  const diffDays = Math.round((todayMs - dateMs) / (1000 * 60 * 60 * 24));
-
-  if (diffDays <= 0) return 'Hoy';
-  if (diffDays === 1) return 'Ayer';
-  if (diffDays < 30) return `Hace ${diffDays} días`;
-  return formatShortDate(isoDate);
-}
-
-function findNextScheduledLabel(routine: Routine, currentDow: number): string | null {
-  if (!routine.days.length) return null;
-  for (let offset = 1; offset <= 7; offset += 1) {
-    const candidateDow = ((currentDow - 1 + offset) % 7) + 1;
-    const match = routine.days.find((d) => d.day_of_week === candidateDow);
-    if (match) {
-      const prefix = offset === 1 ? 'Mañana' : dayName(match.day_of_week);
-      return `${prefix}: ${match.name}`;
+  useEffect(() => {
+    if (reduceMotion) {
+      pulse.value = 1;
+      return;
     }
-  }
-  return null;
+    pulse.value = withRepeat(
+      withSequence(
+        withTiming(0.35, { duration: 750, easing: Easing.inOut(Easing.sin) }),
+        withTiming(1, { duration: 750, easing: Easing.inOut(Easing.sin) }),
+      ),
+      -1,
+      false,
+    );
+  }, [pulse, reduceMotion]);
+
+  const dotStyle = useAnimatedStyle(() => ({
+    opacity: pulse.value,
+  }));
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Volver a la sesión en curso: ${dayName}`}
+      onPress={() => {
+        triggerHaptic('light');
+        onPress();
+      }}
+      style={{ borderRadius: 16 }}
+      className="min-h-[48px] flex-row items-center justify-between gap-3 border border-accent/35 bg-accent/10 px-4 py-2.5 active:opacity-80 dark:border-dark-accent/40 dark:bg-dark-accent/15"
+    >
+      <View className="flex-1 flex-row items-center gap-2.5">
+        <Animated.View
+          style={[
+            {
+              width: 9,
+              height: 9,
+              borderRadius: 4.5,
+              backgroundColor: c.accent,
+            },
+            dotStyle,
+          ]}
+        />
+        <Text
+          numberOfLines={1}
+          className="flex-1 text-xs font-bold text-accent dark:text-dark-accent"
+        >
+          Sesión en curso · {dayName}
+        </Text>
+      </View>
+      <ChevronRight size={16} color={c.accent} />
+    </Pressable>
+  );
 }
 
 export default function ClientHomeScreen() {
   const c = useThemeColors();
   const insets = useSafeAreaInsets();
+  const fontScale = useFontScaleMultiplier();
+  const weightUnit = useSettingsStore((s) => s.weightUnit);
+
   const user = useAuthStore((s) => s.user);
   const activeSession = useWorkoutSessionStore((s) => s.session);
   const startWorkoutSession = useWorkoutSessionStore((s) => s.startSession);
   const startCreateRoutine = useRoutineDraftStore((s) => s.startCreate);
 
   const parsedUserId = user?.id ? Number(user.id) : NaN;
-  const clientId = Number.isFinite(parsedUserId) && parsedUserId > 0 ? parsedUserId : null;
+  const clientId =
+    Number.isFinite(parsedUserId) && parsedUserId > 0 ? parsedUserId : null;
 
   const profileQuery = useMyProfile();
   const routinesQuery = useMyRoutines();
@@ -140,6 +158,8 @@ export default function ClientHomeScreen() {
   const sessionsQuery = useClientSessionsHistory(clientId);
   const conversationsQuery = useConversations();
 
+  const currentDow = todayDow();
+  const [selectedDow, setSelectedDow] = useState<number>(currentDow);
   const [refreshing, setRefreshing] = useState(false);
 
   const onRefresh = useCallback(async () => {
@@ -163,9 +183,9 @@ export default function ClientHomeScreen() {
     conversationsQuery,
   ]);
 
-  const firstName = profileQuery.data?.first_name || user?.first_name;
-  const editorialDate = useMemo(() => formatTodayEditorialDate(new Date()), []);
-  const greeting = formatDynamicGreeting(firstName);
+  const firstName = (profileQuery.data?.first_name || user?.first_name || '').trim();
+  const shortDate = useMemo(() => formatShortEditorialDate(new Date()), []);
+  const greeting = firstName ? `Hola, ${firstName}` : 'Hola';
 
   const activeRoutine = useMemo(
     () => (routinesQuery.data ?? []).find((r) => r.is_active) ?? null,
@@ -180,16 +200,55 @@ export default function ClientHomeScreen() {
     [sessionsQuery.data],
   );
 
-  const todayCompletedSession = useMemo(() => {
-    const now = new Date();
-    return completedSessions.find((s) => isSameLocalDay(s.session_date, now)) ?? null;
-  }, [completedSessions]);
+  const weekBaseDays = useMemo(() => getCurrentWeekDays(new Date()), []);
 
-  const heroState = useMemo<TodayHeroState>(() => {
-    if (todayCompletedSession) {
+  // Mapa de sesiones completadas durante la semana calendario actual (por YYYY-MM-DD)
+  const completedSessionByDateKey = useMemo(() => {
+    const validKeys = new Set(weekBaseDays.map((d) => d.dateKey));
+    const map = new Map<string, WorkoutSessionHistory>();
+    for (const s of completedSessions) {
+      const parsed = parseSafeDate(s.session_date);
+      if (!parsed) continue;
+      const key = toLocalDateKey(parsed);
+      if (validKeys.has(key) && !map.has(key)) {
+        map.set(key, s);
+      }
+    }
+    return map;
+  }, [completedSessions, weekBaseDays]);
+
+  const scheduledDows = useMemo(
+    () => new Set((activeRoutine?.days ?? []).map((d) => d.day_of_week)),
+    [activeRoutine],
+  );
+
+  const stripDays = useMemo<WeeklyStripDayItem[]>(
+    () =>
+      weekBaseDays.map((d) => ({
+        ...d,
+        isToday: d.dow === currentDow,
+        hasRoutine: scheduledDows.has(d.dow),
+        isCompleted: completedSessionByDateKey.has(d.dateKey),
+      })),
+    [weekBaseDays, currentDow, scheduledDows, completedSessionByDateKey],
+  );
+
+  const selectedDayInfo = useMemo(
+    () => stripDays.find((d) => d.dow === selectedDow) ?? stripDays[0],
+    [stripDays, selectedDow],
+  );
+
+  const selectedDayState = useMemo<SelectedDayState>(() => {
+    const completedForDay = selectedDayInfo
+      ? completedSessionByDateKey.get(selectedDayInfo.dateKey) ?? null
+      : null;
+
+    if (completedForDay) {
       return {
         kind: 'completed',
-        session: todayCompletedSession,
+        session: completedForDay,
+        selectedDow,
+        todayDow: currentDow,
         routineName: activeRoutine?.name ?? null,
       };
     }
@@ -198,18 +257,20 @@ export default function ClientHomeScreen() {
       return { kind: 'empty' };
     }
 
-    const dow = todayDow();
-    const todayDay = activeRoutine.days.find((d) => d.day_of_week === dow) ?? null;
+    const routineDay =
+      activeRoutine.days.find((d) => d.day_of_week === selectedDow) ?? null;
 
-    if (todayDay) {
+    if (routineDay) {
       const isResumingThisDay =
         activeSession?.routineId === activeRoutine.id &&
-        activeSession?.routineDayId === todayDay.id;
+        activeSession?.routineDayId === routineDay.id;
 
       return {
         kind: 'workout',
         routine: activeRoutine,
-        day: todayDay,
+        day: routineDay,
+        selectedDow,
+        todayDow: currentDow,
         isResumingThisDay,
       };
     }
@@ -217,9 +278,18 @@ export default function ClientHomeScreen() {
     return {
       kind: 'rest',
       routine: activeRoutine,
-      nextDayLabel: findNextScheduledLabel(activeRoutine, dow),
+      selectedDow,
+      todayDow: currentDow,
+      nextWorkout: findNextTrainingDay(activeRoutine, selectedDow),
     };
-  }, [activeRoutine, activeSession, todayCompletedSession]);
+  }, [
+    activeRoutine,
+    activeSession,
+    completedSessionByDateKey,
+    currentDow,
+    selectedDayInfo,
+    selectedDow,
+  ]);
 
   const handleStartWorkout = useCallback(
     (routine: Routine, day: RoutineDay) => {
@@ -240,8 +310,8 @@ export default function ClientHomeScreen() {
 
       if (activeSession) {
         Alert.alert(
-          'Entrenamiento en curso',
-          `Ya tienes activa la sesión "${activeSession.dayName}". ¿Deseas retomarla o iniciar esta nueva?`,
+          'Sesión en curso',
+          `Ya tienes activa "${activeSession.dayName}". ¿Deseas retomarla o iniciar esta nueva?`,
           [
             { text: 'Cancelar', style: 'cancel' },
             {
@@ -271,67 +341,61 @@ export default function ClientHomeScreen() {
     router.push(`/(client)/routine/${routineId}`);
   }, []);
 
-  const handleOpenWorkouts = useCallback(() => {
-    router.push('/(client)/workouts');
-  }, []);
-
   const handleCreateRoutine = useCallback(() => {
     startCreateRoutine('CLIENT');
     router.push('/(client)/routine-studio');
   }, [startCreateRoutine]);
 
-  // Señal Viva A: mensaje sin leer del entrenador (o cualquier conversación con unread_count > 0)
+  const handleOpenPublicRoutines = useCallback(() => {
+    router.push('/(client)/public-routines');
+  }, []);
+
+  // A) Mensaje sin leer del Coach (solo si unread_count > 0)
   const unreadCoachConversation = useMemo(() => {
-    const unread = (conversationsQuery.data ?? []).filter((conv) => conv.unread_count > 0);
+    const unread = (conversationsQuery.data ?? []).filter(
+      (conv) => conv.unread_count > 0,
+    );
     if (unread.length === 0) return null;
     return unread.find((conv) => conv.other_user.role_code === 'TRN') ?? unread[0];
   }, [conversationsQuery.data]);
 
-  // Señal Viva B: última sesión (solo si no es la misma ya mostrada en el Hero)
-  const latestDistinctSession = useMemo(() => {
-    const latest = completedSessions[0] ?? null;
-    if (!latest) return null;
-    if (todayCompletedSession && latest.id === todayCompletedSession.id) {
-      return null;
+  // C) Último entrenamiento registrado
+  const latestSession = completedSessions[0] ?? null;
+  const latestSessionMetrics = useMemo(() => {
+    if (!latestSession) return '';
+    const parts: string[] = [];
+    if (latestSession.duration_minutes != null && latestSession.duration_minutes > 0) {
+      parts.push(`${Math.round(latestSession.duration_minutes)} min`);
     }
-    return latest;
-  }, [completedSessions, todayCompletedSession]);
+    if (latestSession.total_volume_kg > 0) {
+      parts.push(formatVolumeByUnit(latestSession.total_volume_kg, weightUnit));
+    }
+    return parts.join(' · ');
+  }, [latestSession, weightUnit]);
 
   const weeklyTargetDays =
     activeRoutine && activeRoutine.days.length > 0 ? activeRoutine.days.length : 4;
-  const weeklyCompletedDays = analyticsQuery.data?.weekly_sessions_completed ?? 0;
+  const weeklyCompletedDays =
+    analyticsQuery.data?.weekly_sessions_completed ??
+    completedSessionByDateKey.size;
   const streakDays = analyticsQuery.data?.current_streak_days ?? 0;
   const totalVolumeKg = analyticsQuery.data?.total_volume_kg ?? 0;
+  const totalSessions = analyticsQuery.data?.total_sessions ?? completedSessions.length;
 
-  const isHeroLoading =
+  const isDayCardLoading =
     (routinesQuery.isLoading && !routinesQuery.data) ||
     (sessionsQuery.isLoading && !sessionsQuery.data);
-  const isWeeklyLoading = analyticsQuery.isLoading && !analyticsQuery.data;
-
-  const latestSessionMetrics = useMemo(() => {
-    if (!latestDistinctSession) return '';
-    const parts: string[] = [];
-    if (
-      latestDistinctSession.duration_minutes != null &&
-      latestDistinctSession.duration_minutes > 0
-    ) {
-      parts.push(`${Math.round(latestDistinctSession.duration_minutes)} min`);
-    }
-    if (latestDistinctSession.total_volume_kg > 0) {
-      parts.push(formatKg(latestDistinctSession.total_volume_kg));
-    }
-    return parts.join(' · ');
-  }, [latestDistinctSession]);
+  const isBentoLoading = analyticsQuery.isLoading && !analyticsQuery.data;
 
   return (
     <View className="flex-1 bg-background dark:bg-dark-background">
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
-          paddingTop: insets.top + 20,
-          paddingBottom: Math.max(insets.bottom, 20) + 20,
+          paddingTop: insets.top + 16,
+          paddingBottom: Math.max(insets.bottom, 20) + 22,
           paddingHorizontal: 20,
-          gap: 22,
+          gap: 18,
         }}
         refreshControl={
           <RefreshControl
@@ -342,198 +406,253 @@ export default function ClientHomeScreen() {
           />
         }
       >
-        {/* 1. Cabecera Editorial */}
-        <View className="gap-3.5">
-          <View className="flex-row items-start justify-between gap-3">
-            <View className="flex-1 gap-1">
+        {/* 1. Cabecera Limpia + Banner Condicional de Sesión en Vivo */}
+        <View className="gap-3">
+          <View className="flex-row items-center justify-between gap-3">
+            <View className="flex-1 gap-0.5">
               <Text
-                style={[TAB_NUM, { letterSpacing: 1.1 }]}
-                className="text-[11px] font-semibold uppercase text-secondary dark:text-dark-secondary"
+                style={[TAB_NUM, { letterSpacing: 1 }]}
+                className="text-[11px] font-bold uppercase text-secondary dark:text-dark-secondary"
               >
-                {editorialDate}
+                {shortDate}
               </Text>
               <Text
                 numberOfLines={1}
-                className="text-[26px] font-bold tracking-tight text-primary dark:text-dark-primary"
+                style={{ fontSize: Math.round(25 * fontScale) }}
+                className="font-extrabold tracking-tight text-primary dark:text-dark-primary"
               >
                 {greeting}
               </Text>
             </View>
-            <ProfileCornerSpacer />
+
+            <HeaderCornerActions
+              profileHref="/(client)/profile"
+              settingsHref="/(client)/settings"
+            />
           </View>
 
-          {/* Banner condicional de sesión en vivo */}
           {activeSession ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Volver al entrenamiento en curso: ${activeSession.dayName}`}
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
-                router.push('/(client)/workout-session');
-              }}
-              style={{ borderRadius: 16 }}
-              className="min-h-[48px] flex-row items-center justify-between gap-3 border border-accent/35 bg-accent/10 px-4 py-2.5 active:opacity-80 dark:border-dark-accent/40 dark:bg-dark-accent/15"
-            >
-              <View className="flex-1 flex-row items-center gap-2.5">
-                <View
-                  style={{
-                    width: 8,
-                    height: 8,
-                    borderRadius: 4,
-                    backgroundColor: c.accent,
-                  }}
-                />
-                <Text
-                  numberOfLines={1}
-                  className="flex-1 text-xs font-bold text-accent dark:text-dark-accent"
-                >
-                  Entrenamiento en curso · {activeSession.dayName}
-                </Text>
-              </View>
-              <ChevronRight size={16} color={c.accent} />
-            </Pressable>
+            <LiveSessionBanner
+              dayName={activeSession.dayName}
+              onPress={() => router.push('/(client)/workout-session')}
+            />
           ) : null}
         </View>
 
-        {/* 2. Tarjeta Hero — Tu sesión de hoy */}
-        {isHeroLoading ? (
-          <Skeleton height={248} className="rounded-[26px]" />
+        {/* 2. Tira Semanal Interactiva */}
+        <WeeklyStripSelector
+          days={stripDays}
+          selectedDow={selectedDow}
+          onSelectDow={setSelectedDow}
+        />
+
+        {/* 3. Tarjeta Desplegable del Día Seleccionado */}
+        {isDayCardLoading ? (
+          <Skeleton height={272} className="rounded-[24px]" />
         ) : (
-          <TodayHeroCard
-            state={heroState}
+          <SelectedDayCard
+            state={selectedDayState}
+            weightUnit={weightUnit}
             onStartWorkout={handleStartWorkout}
             onOpenRoutine={handleOpenRoutine}
-            onOpenWorkouts={handleOpenWorkouts}
+            onJumpToDay={setSelectedDow}
             onCreateRoutine={handleCreateRoutine}
+            onOpenPublicRoutines={handleOpenPublicRoutines}
           />
         )}
 
-        {/* 3. Tarjeta "Tu semana" */}
-        {isWeeklyLoading ? (
-          <Skeleton height={216} className="rounded-[24px]" />
+        {/* 4. Panel Visual Bento: Anillo Animado + Racha y Volumen */}
+        {isBentoLoading ? (
+          <View className="flex-row gap-3">
+            <Skeleton height={184} className="flex-1 rounded-[22px]" />
+            <Skeleton height={184} className="flex-1 rounded-[22px]" />
+          </View>
         ) : (
-          <WeeklyRhythmCard
-            completedDays={weeklyCompletedDays}
-            targetDays={weeklyTargetDays}
+          <HomeProgressBento
+            weeklyCompleted={weeklyCompletedDays}
+            weeklyTarget={weeklyTargetDays}
             streakDays={streakDays}
             totalVolumeKg={totalVolumeKg}
+            totalSessions={totalSessions}
+            weightUnit={weightUnit}
+            onPressRing={() => router.push('/(client)/workouts')}
           />
         )}
 
-        {/* 4. Señales Vivas */}
-        {unreadCoachConversation || latestDistinctSession ? (
-          <View className="gap-4">
-            {/* A) Aviso de Coach (solo si hay mensajes sin leer) */}
-            {unreadCoachConversation ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Abrir chat con ${unreadCoachConversation.other_user.full_name}`}
-                onPress={() => {
-                  Haptics.selectionAsync().catch(() => undefined);
-                  router.push(
-                    `/(client)/chat/${unreadCoachConversation.other_user.id}`,
-                  );
-                }}
-                style={{ borderRadius: 22 }}
-                className="flex-row items-center gap-3.5 border border-accent/35 bg-card px-4 py-4 active:opacity-80 dark:border-dark-accent/40 dark:bg-dark-card"
-              >
-                <UserAvatar
-                  size={44}
-                  avatarId={unreadCoachConversation.other_user.avatar_id}
-                  firstName={unreadCoachConversation.other_user.first_name}
-                  lastName={unreadCoachConversation.other_user.last_name}
-                  fullName={unreadCoachConversation.other_user.full_name}
-                />
+        {/* 5. Cartillas Contextuales Inferiores */}
+        <View className="gap-3">
+          {/* A) Mensaje de tu Coach (solo si hay no leídos) */}
+          {unreadCoachConversation ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Abrir chat con ${unreadCoachConversation.other_user.full_name}`}
+              onPress={() => {
+                triggerHaptic('selection');
+                router.push(
+                  `/(client)/chat/${unreadCoachConversation.other_user.id}`,
+                );
+              }}
+              style={{ borderRadius: 20 }}
+              className="flex-row items-center gap-3.5 border border-accent/35 bg-card px-4 py-3.5 active:opacity-80 dark:border-dark-accent/40 dark:bg-dark-card"
+            >
+              <UserAvatar
+                size={42}
+                avatarId={unreadCoachConversation.other_user.avatar_id}
+                firstName={unreadCoachConversation.other_user.first_name}
+                lastName={unreadCoachConversation.other_user.last_name}
+                fullName={unreadCoachConversation.other_user.full_name}
+              />
 
-                <View className="flex-1 gap-0.5">
-                  <Text
-                    numberOfLines={1}
-                    className="text-sm font-bold text-primary dark:text-dark-primary"
-                  >
-                    Mensaje de{' '}
-                    {unreadCoachConversation.other_user.first_name ||
-                      unreadCoachConversation.other_user.full_name}
-                  </Text>
-                  <Text
-                    numberOfLines={1}
-                    className="text-xs text-secondary dark:text-dark-secondary"
-                  >
-                    {unreadCoachConversation.last_message?.content ||
-                      'Tienes un mensaje nuevo'}
-                  </Text>
-                </View>
-
-                <View className="flex-row items-center gap-2">
-                  <View
-                    style={{ backgroundColor: c.accent }}
-                    className="h-6 min-w-[24px] items-center justify-center rounded-full px-2"
-                  >
-                    <Text
-                      style={[TAB_NUM, { color: c.accentForeground }]}
-                      className="text-xs font-bold"
-                    >
-                      {unreadCoachConversation.unread_count > 9
-                        ? '9+'
-                        : unreadCoachConversation.unread_count}
-                    </Text>
-                  </View>
-                  <ChevronRight size={17} color={c.textSecondary} />
-                </View>
-              </Pressable>
-            ) : null}
-
-            {/* B) Última sesión (solo si existe historial distinto al Hero de hoy) */}
-            {latestDistinctSession ? (
-              <View className="gap-2.5">
+              <View className="flex-1 gap-0.5">
                 <Text
-                  style={{ letterSpacing: 1.1 }}
-                  className="px-1 text-[11px] font-semibold uppercase text-secondary dark:text-dark-secondary"
+                  numberOfLines={1}
+                  className="text-sm font-bold text-primary dark:text-dark-primary"
                 >
-                  Última sesión
+                  Mensaje de{' '}
+                  {unreadCoachConversation.other_user.first_name ||
+                    unreadCoachConversation.other_user.full_name}
                 </Text>
-
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => {
-                    Haptics.selectionAsync().catch(() => undefined);
-                    router.push('/(client)/workouts');
-                  }}
-                  style={{ borderRadius: 22 }}
-                  className="flex-row items-center justify-between gap-3 border border-border bg-card px-5 py-4 active:opacity-80 dark:border-dark-border dark:bg-dark-card"
+                <Text
+                  numberOfLines={1}
+                  className="text-xs text-secondary dark:text-dark-secondary"
                 >
-                  <View className="flex-1 gap-0.5">
-                    <Text
-                      numberOfLines={1}
-                      className="text-sm font-bold text-primary dark:text-dark-primary"
-                    >
-                      {latestDistinctSession.day_name ||
-                        latestDistinctSession.routine_name ||
-                        'Entrenamiento'}
-                    </Text>
-                    <Text
-                      style={TAB_NUM}
-                      className="text-xs font-medium text-secondary dark:text-dark-secondary"
-                    >
-                      {formatRelativeDayLabel(latestDistinctSession.session_date)}
-                    </Text>
-                  </View>
-
-                  <View className="flex-row items-center gap-2">
-                    {latestSessionMetrics ? (
-                      <Text
-                        style={TAB_NUM}
-                        className="text-xs font-semibold text-secondary dark:text-dark-secondary"
-                      >
-                        {latestSessionMetrics}
-                      </Text>
-                    ) : null}
-                    <ChevronRight size={17} color={c.textSecondary} />
-                  </View>
-                </Pressable>
+                  {unreadCoachConversation.last_message?.content ||
+                    'Tienes un mensaje nuevo'}
+                </Text>
               </View>
-            ) : null}
-          </View>
-        ) : null}
+
+              <View className="flex-row items-center gap-2">
+                <View
+                  style={{ backgroundColor: c.accent }}
+                  className="h-6 min-w-[24px] items-center justify-center rounded-full px-2"
+                >
+                  <Text
+                    style={[TAB_NUM, { color: c.accentForeground }]}
+                    className="text-xs font-bold"
+                  >
+                    {unreadCoachConversation.unread_count > 9
+                      ? '9+'
+                      : unreadCoachConversation.unread_count}
+                  </Text>
+                </View>
+                <ChevronRight size={17} color={c.textSecondary} />
+              </View>
+            </Pressable>
+          ) : null}
+
+          {/* B) Cartilla de Tu Plan Activo (o explorar Planes de Coaches) */}
+          {activeRoutine ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                triggerHaptic('selection');
+                handleOpenRoutine(activeRoutine.id);
+              }}
+              style={{ borderRadius: 20 }}
+              className="flex-row items-center gap-3.5 border border-border bg-card px-4 py-3.5 active:opacity-80 dark:border-dark-border dark:bg-dark-card"
+            >
+              <View className="h-10 w-10 items-center justify-center rounded-xl bg-accent/10 dark:bg-dark-accent/15">
+                <CalendarDays size={19} color={c.accent} />
+              </View>
+
+              <View className="flex-1 gap-1">
+                <View className="flex-row items-center gap-2">
+                  <Text
+                    style={{ letterSpacing: 0.7 }}
+                    className="text-[10px] font-bold uppercase text-secondary dark:text-dark-secondary"
+                  >
+                    Tu plan activo
+                  </Text>
+                  <Badge label={goalLabel(activeRoutine.goal)} tone="accent" />
+                </View>
+                <Text
+                  numberOfLines={1}
+                  className="text-sm font-bold text-primary dark:text-dark-primary"
+                >
+                  {activeRoutine.name}
+                </Text>
+                <Text
+                  style={TAB_NUM}
+                  className="text-xs text-secondary dark:text-dark-secondary"
+                >
+                  {activeRoutine.days.length}{' '}
+                  {activeRoutine.days.length === 1 ? 'día' : 'días'} por semana
+                </Text>
+              </View>
+
+              <ChevronRight size={18} color={c.textSecondary} />
+            </Pressable>
+          ) : !isDayCardLoading ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                triggerHaptic('selection');
+                handleOpenPublicRoutines();
+              }}
+              style={{ borderRadius: 20 }}
+              className="flex-row items-center gap-3.5 border border-border bg-card px-4 py-3.5 active:opacity-80 dark:border-dark-border dark:bg-dark-card"
+            >
+              <View className="h-10 w-10 items-center justify-center rounded-xl bg-accent/10 dark:bg-dark-accent/15">
+                <Compass size={19} color={c.accent} />
+              </View>
+              <View className="flex-1 gap-0.5">
+                <Text className="text-sm font-bold text-primary dark:text-dark-primary">
+                  Planes de Coaches
+                </Text>
+                <Text className="text-xs text-secondary dark:text-dark-secondary">
+                  Explora rutinas listas para activar en un toque
+                </Text>
+              </View>
+              <ChevronRight size={18} color={c.textSecondary} />
+            </Pressable>
+          ) : null}
+
+          {/* C) Último Entrenamiento (si existe historial) */}
+          {latestSession ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                triggerHaptic('selection');
+                router.push('/(client)/workouts');
+              }}
+              style={{ borderRadius: 20 }}
+              className="flex-row items-center gap-3.5 border border-border bg-card px-4 py-3.5 active:opacity-80 dark:border-dark-border dark:bg-dark-card"
+            >
+              <View className="h-10 w-10 items-center justify-center rounded-full bg-accent/10 dark:bg-dark-accent/15">
+                <Dumbbell size={18} color={c.accent} />
+              </View>
+
+              <View className="flex-1 gap-0.5">
+                <Text
+                  numberOfLines={1}
+                  className="text-sm font-bold text-primary dark:text-dark-primary"
+                >
+                  {latestSession.day_name ||
+                    latestSession.routine_name ||
+                    'Último entrenamiento'}
+                </Text>
+                <Text
+                  style={TAB_NUM}
+                  className="text-xs text-secondary dark:text-dark-secondary"
+                >
+                  {formatRelativeSessionDate(latestSession.session_date)}
+                </Text>
+              </View>
+
+              <View className="flex-row items-center gap-2">
+                {latestSessionMetrics ? (
+                  <Text
+                    style={TAB_NUM}
+                    className="text-xs font-semibold text-secondary dark:text-dark-secondary"
+                  >
+                    {latestSessionMetrics}
+                  </Text>
+                ) : null}
+                <ChevronRight size={17} color={c.textSecondary} />
+              </View>
+            </Pressable>
+          ) : null}
+        </View>
       </ScrollView>
     </View>
   );

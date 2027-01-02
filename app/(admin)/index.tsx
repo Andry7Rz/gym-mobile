@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   ChevronRight,
   Dumbbell,
+  LifeBuoy,
   Link2,
   ShieldAlert,
   UserCog,
@@ -20,7 +21,7 @@ import { Button } from '../../src/components/ui/Button';
 import { Card } from '../../src/components/ui/Card';
 import { ScreenContainer } from '../../src/components/ui/ScreenContainer';
 import { Skeleton } from '../../src/components/ui/Skeleton';
-import { ProfileCornerButton, UserAvatar } from '../../src/components/ui/UserAvatar';
+import { HeaderCornerActions, UserAvatar } from '../../src/components/ui/UserAvatar';
 import { useThemeColors } from '../../src/store/theme.store';
 import { RoleCode } from '../../src/types/auth.types';
 
@@ -183,7 +184,10 @@ export default function AdminDashboardScreen() {
           </Text>
           <Badge label="ADM" tone="accent" />
         </View>
-        <ProfileCornerButton href="/(admin)/profile" />
+        <HeaderCornerActions
+          profileHref="/(admin)/profile"
+          settingsHref="/(admin)/settings"
+        />
       </View>
 
       {dashboardQuery.isLoading && !data ? (
@@ -255,7 +259,8 @@ export default function AdminDashboardScreen() {
 
           {/* Alertas accionables */}
           {alerts &&
-          (alerts.suspended_users_count > 0 ||
+          ((alerts.open_reports_count ?? 0) > 0 ||
+            alerts.suspended_users_count > 0 ||
             alerts.inactive_trainers_count > 0 ||
             alerts.exercises_without_video > 0 ||
             alerts.exercises_without_difficulty > 0) ? (
@@ -263,6 +268,23 @@ export default function AdminDashboardScreen() {
               <Text className="text-xs font-semibold uppercase tracking-wider text-secondary dark:text-dark-secondary">
                 Requiere atención
               </Text>
+              {(alerts.open_reports_count ?? 0) > 0 ? (
+                <AlertCard
+                  tone="warning"
+                  title={plural(
+                    alerts.open_reports_count ?? 0,
+                    'reporte de ayuda abierto',
+                    'reportes de ayuda abiertos',
+                  )}
+                  icon={<LifeBuoy size={17} color={themeColors.warning} />}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/(admin)/monitor',
+                      params: { section: 'reports', t: String(Date.now()) },
+                    })
+                  }
+                />
+              ) : null}
               {alerts.suspended_users_count > 0 ? (
                 <AlertCard
                   tone="danger"

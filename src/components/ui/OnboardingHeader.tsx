@@ -8,7 +8,9 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
+import { useSettingsStore } from '../../store/settings.store';
 import { useThemeColors } from '../../store/theme.store';
+import { triggerHaptic } from '../../utils/haptics';
 
 type Props = {
   currentStep: number;
@@ -26,6 +28,7 @@ export function OnboardingHeader({
   rightAction,
 }: Props) {
   const themeColors = useThemeColors();
+  const reduceMotion = useSettingsStore((state) => state.reduceMotion);
   const clampedStep = Math.max(1, Math.min(currentStep, totalSteps));
   const targetRatio = totalSteps > 0 ? clampedStep / totalSteps : 0;
 
@@ -33,16 +36,17 @@ export function OnboardingHeader({
 
   useEffect(() => {
     progress.value = withTiming(targetRatio, {
-      duration: 280,
+      duration: reduceMotion ? 0 : 280,
       easing: Easing.out(Easing.cubic),
     });
-  }, [progress, targetRatio]);
+  }, [progress, reduceMotion, targetRatio]);
 
   const barStyle = useAnimatedStyle(() => ({
     width: `${Math.round(progress.value * 100)}%`,
   }));
 
   const handleBack = () => {
+    triggerHaptic('selection');
     if (onBack) {
       onBack();
       return;

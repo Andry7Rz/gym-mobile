@@ -172,8 +172,15 @@ apiClient.interceptors.response.use(
     }
 
     if (status === 401) {
-      await SecureStore.deleteItemAsync(TOKEN_KEY).catch(() => undefined);
-      await onUnauthorized?.();
+      const requestUrl = error.config?.url ?? '';
+      const isCredentialCheck =
+        requestUrl.includes('/auth/login') ||
+        requestUrl.includes('/auth/change-password');
+
+      if (!isCredentialCheck) {
+        await SecureStore.deleteItemAsync(TOKEN_KEY).catch(() => undefined);
+        await onUnauthorized?.();
+      }
     } else if (status === 429) {
       const retrySeconds = extractRetryAfterSeconds(error);
       onRateLimited?.(retrySeconds);

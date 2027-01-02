@@ -2,7 +2,6 @@ import { useCallback, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
-import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
 import { Sparkles, User, UserRound } from 'lucide-react-native';
@@ -20,8 +19,10 @@ import {
 } from '../../../src/schemas/auth.schemas';
 import { useAuthStore } from '../../../src/store/auth.store';
 import { useOnboardingStore } from '../../../src/store/onboarding.store';
+import { useFontScaleMultiplier } from '../../../src/store/settings.store';
 import { useThemeColors } from '../../../src/store/theme.store';
 import { Gender } from '../../../src/types/auth.types';
+import { triggerHaptic } from '../../../src/utils/haptics';
 
 const MONTH_OPTIONS: readonly WheelOption<number>[] = [
   { value: 1, label: 'ene' },
@@ -84,6 +85,7 @@ function parseInitialDate(raw: string): { year: number; month: number; day: numb
 
 export default function RegisterStep3BasicsScreen() {
   const themeColors = useThemeColors();
+  const fontScale = useFontScaleMultiplier();
   const loginStore = useAuthStore((state) => state.login);
   const registerDraft = useOnboardingStore((state) => state.registerDraft);
   const updateRegisterDraft = useOnboardingStore((state) => state.updateRegisterDraft);
@@ -172,14 +174,14 @@ export default function RegisterStep3BasicsScreen() {
     onSuccess: (result) => {
       setServerError(null);
       resetRegisterDraft();
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+      triggerHaptic('success');
 
       if (!result.authenticated) {
         setFallbackMessage(result.message);
       }
     },
     onError: (error: unknown) => {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => undefined);
+      triggerHaptic('error');
       setServerError(extractApiErrorMessage(error));
     },
   });
@@ -219,10 +221,16 @@ export default function RegisterStep3BasicsScreen() {
       <View className="flex-1 justify-between pt-1">
         <View className="gap-4">
           <View className="gap-1.5">
-            <Text className="text-3xl font-bold tracking-tight text-primary dark:text-dark-primary">
+            <Text
+              style={{ fontSize: Math.round(28 * fontScale), lineHeight: Math.round(34 * fontScale) }}
+              className="font-bold tracking-tight text-primary dark:text-dark-primary"
+            >
               Tus datos básicos
             </Text>
-            <Text className="text-sm leading-5 text-secondary dark:text-dark-secondary">
+            <Text
+              style={{ fontSize: Math.round(14 * fontScale), lineHeight: Math.round(20 * fontScale) }}
+              className="text-secondary dark:text-dark-secondary"
+            >
               Selecciona tu fecha de nacimiento y género para personalizar tus referencias.
             </Text>
           </View>

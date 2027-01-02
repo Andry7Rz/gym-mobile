@@ -1,16 +1,16 @@
 import { View } from 'react-native';
 import { usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ProfileCornerButton } from './UserAvatar';
+import { HeaderCornerActions } from './UserAvatar';
 
 type Props = {
-  /** Rutas (pestañas principales) donde se muestra el círculo de perfil. */
+  /** Rutas (pestañas principales) donde se muestran los botones de configuración y perfil. */
   visibleOn: readonly string[];
 };
 
 /**
- * Círculo de perfil fijo en la esquina superior derecha.
- * Vive en el layout de pestañas, por lo que no se mueve al cambiar de pestaña.
+ * Acciones fijas en la esquina superior derecha (Configuración + Perfil).
+ * Viven en el layout de pestañas, por lo que no se mueven al cambiar de pestaña.
  * Las pantallas reservan su hueco con `ProfileCornerSpacer`.
  */
 export function FloatingProfileButton({ visibleOn }: Props) {
@@ -24,7 +24,7 @@ export function FloatingProfileButton({ visibleOn }: Props) {
       pointerEvents="box-none"
       style={{ position: 'absolute', top: insets.top + 20, right: 20, zIndex: 50 }}
     >
-      <ProfileCornerButton />
+      <HeaderCornerActions />
     </View>
   );
 }

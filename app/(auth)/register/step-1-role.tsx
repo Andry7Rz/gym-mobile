@@ -7,6 +7,7 @@ import { PrivacyNotice } from '../../../src/components/ui/PrivacyNotice';
 import { ScreenContainer } from '../../../src/components/ui/ScreenContainer';
 import { SelectCard } from '../../../src/components/ui/SelectCard';
 import { RegisterRole, useOnboardingStore } from '../../../src/store/onboarding.store';
+import { useFontScaleMultiplier } from '../../../src/store/settings.store';
 import { useThemeColors } from '../../../src/store/theme.store';
 
 const ROLE_OPTIONS: {
@@ -30,6 +31,7 @@ const ROLE_OPTIONS: {
 
 export default function RegisterStep1RoleScreen() {
   const themeColors = useThemeColors();
+  const fontScale = useFontScaleMultiplier();
   const roleCode = useOnboardingStore((state) => state.registerDraft.role_code);
   const updateRegisterDraft = useOnboardingStore((state) => state.updateRegisterDraft);
 
@@ -42,10 +44,24 @@ export default function RegisterStep1RoleScreen() {
     router.push('/(auth)/register/step-2-account');
   };
 
+  const handleBackToWelcome = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/(auth)/welcome');
+    }
+  };
+
   return (
     <ScreenContainer
       scroll
-      header={<OnboardingHeader currentStep={1} totalSteps={3} />}
+      header={
+        <OnboardingHeader
+          currentStep={1}
+          totalSteps={3}
+          onBack={handleBackToWelcome}
+        />
+      }
       footer={
         <View className="gap-2.5">
           <PrivacyNotice />
@@ -60,10 +76,16 @@ export default function RegisterStep1RoleScreen() {
     >
       <View className="flex-1 pt-2">
         <View className="mb-8 gap-2">
-          <Text className="text-3xl font-bold tracking-tight text-primary dark:text-dark-primary">
+          <Text
+            style={{ fontSize: Math.round(28 * fontScale), lineHeight: Math.round(34 * fontScale) }}
+            className="font-bold tracking-tight text-primary dark:text-dark-primary"
+          >
             ¿Cómo usarás la app?
           </Text>
-          <Text className="text-base leading-6 text-secondary dark:text-dark-secondary">
+          <Text
+            style={{ fontSize: Math.round(15 * fontScale), lineHeight: Math.round(22 * fontScale) }}
+            className="text-secondary dark:text-dark-secondary"
+          >
             Elige tu rol para adaptar las herramientas y métricas a tu objetivo.
           </Text>
         </View>

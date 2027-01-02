@@ -4,6 +4,11 @@ import { apiClient } from './client';
 import { translateSpecialty } from './trainer.api';
 import type { Exercise } from './exercise.api';
 import { exerciseKeys } from './exercise.queries';
+import {
+  normalizeSupportReport,
+  SupportReportItem,
+  SupportReportStatus,
+} from './support.api';
 import { RoleCode } from '../types/auth.types';
 
 // ─── Enums exactos del backend ───────────────────────────────────────────────
@@ -148,6 +153,7 @@ export interface AdminDashboardAlerts {
   exercises_without_difficulty: number;
   inactive_trainers_count: number;
   suspended_users_count: number;
+  open_reports_count?: number;
 }
 
 export interface AdminRecentUser {
@@ -676,6 +682,9 @@ export const adminKeys = {
     [...adminKeys.all, 'routines', params ?? {}] as const,
   routinesAll: () => [...adminKeys.all, 'routines'] as const,
   aiUsage: () => [...adminKeys.all, 'ai-usage'] as const,
+  reports: (status?: SupportReportStatus | '') =>
+    [...adminKeys.all, 'reports', status || 'ALL'] as const,
+  reportsAll: () => [...adminKeys.all, 'reports'] as const,
 };
 
 // ─── Funciones HTTP ──────────────────────────────────────────────────────────
@@ -1238,4 +1247,95 @@ export function useDeleteAdminRoutine() {
 /** Indica si el backend respondió 409 Conflict (ej. ejercicio en uso en rutinas activas). */
 export function isConflictError(error: unknown): boolean {
   return isAxiosError(error) && error.response?.status === 409;
+}
+
+// ─── Reportes de Ayuda (Admin) ───────────────────────────────────────────────
+
+export interface AdminReportUser {
+  id: number;
+  full_name: string;
+  email: string;
+  role_code: RoleCode;
+  avatar_id: string | null;
+}
+
+export interface AdminSupportReportItem extends SupportReportItem {
+  user: AdminReportUser | null;
+}
+
+export interface AdminReportsResponse {
+  reports: AdminSupportReportItem[];
+  total: number;
+}
+
+export interface UpdateAdminReportPayload {
+  status?: SupportReportStatus;
+  admin_response?: string;
+}
+
+export async function getAdminReports(
+  status?: SupportReportStatus | '',
+): Promise<AdminReportsResponse> {
+  const { data } = await apiClient.get<unknown>('/api/admin/reports', {
+    params: status ? { status } : undefined,
+  });
+
+  const root = isRecord(data) ? data : {};
+  const rawList = Array.isArray(root.reports) ? root.reports : [];
+  const reports: AdminSupportReportItem[] = [];
+
+  for (const item of rawList) {
+    const base = normalizeSupportReport(item);
+    if (!base || !isRecord(item)) continue;
+    const rawUser = isRecord(item.user) ? item.user : null;
+    reports.push({
+      ...base,
+      user: rawUser
+        ? {
+            id: asNumber(rawUser.id),
+            full_name: asString(rawUser.full_name, 'Usuario'),
+            email: asString(rawUser.email),
+            role_code: normalizeRoleCode(rawUser.role_code),
+            avatar_id: asNullableString(rawUser.avatar_id),
+          }
+        : null,
+    });
+  }
+
+  return {
+    reports,
+    total: asNumber(root.total, reports.length),
+  };
+}
+
+export async function updateAdminReport(
+  id: number,
+  payload: UpdateAdminReportPayload,
+): Promise<{ message?: string; report?: SupportReportItem | null }> {
+  const { data } = await apiClient.patch<unknown>(`/api/admin/reports/${id}`, payload);
+  const root = isRecord(data) ? data : {};
+  return {
+    message: asNullableString(root.message) ?? undefined,
+    report: normalizeSupportReport(root.report),
+  };
+}
+
+export function useAdminReports(status?: SupportReportStatus | '') {
+  return useQuery({
+    queryKey: adminKeys.reports(status),
+    queryFn: () => getAdminReports(status),
+  });
+}
+
+export function useUpdateAdminReport() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: number; payload: UpdateAdminReportPayload }) =>
+      updateAdminReport(id, payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: adminKeys.reportsAll() });
+      void queryClient.invalidateQueries({ queryKey: adminKeys.dashboard() });
+    },
+  });
 }

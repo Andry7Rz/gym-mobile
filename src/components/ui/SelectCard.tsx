@@ -1,8 +1,8 @@
 import { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import * as Haptics from 'expo-haptics';
 import { Check } from 'lucide-react-native';
 import { useThemeColors } from '../../store/theme.store';
+import { triggerHaptic } from '../../utils/haptics';
 
 type Props = {
   title: string;
@@ -27,7 +27,7 @@ export function SelectCard({
 
   const handlePress = () => {
     if (haptic) {
-      Haptics.selectionAsync().catch(() => undefined);
+      triggerHaptic('selection');
     }
     onPress();
   };

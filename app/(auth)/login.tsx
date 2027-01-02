@@ -2,7 +2,6 @@ import { useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
-import * as Haptics from 'expo-haptics';
 import { Link, router } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
 import { ArrowLeft } from 'lucide-react-native';
@@ -16,6 +15,7 @@ import { ThemeToggleButton } from '../../src/components/ui/ThemeToggleButton';
 import { LoginFormValues, loginSchema } from '../../src/schemas/auth.schemas';
 import { useAuthStore } from '../../src/store/auth.store';
 import { useThemeColors } from '../../src/store/theme.store';
+import { triggerHaptic } from '../../src/utils/haptics';
 
 export default function LoginScreen() {
   const themeColors = useThemeColors();
@@ -39,10 +39,10 @@ export default function LoginScreen() {
     },
     onSuccess: () => {
       setServerError(null);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+      triggerHaptic('success');
     },
     onError: (error: unknown) => {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => undefined);
+      triggerHaptic('error');
       setServerError(extractApiErrorMessage(error));
     },
   });
@@ -53,6 +53,7 @@ export default function LoginScreen() {
   };
 
   const handleBack = () => {
+    triggerHaptic('selection');
     if (router.canGoBack()) {
       router.back();
     } else {

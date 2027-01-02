@@ -1,6 +1,6 @@
 import { ActivityIndicator, Pressable, PressableProps, Text, View } from 'react-native';
-import * as Haptics from 'expo-haptics';
 import { useThemeColors } from '../../store/theme.store';
+import { triggerHaptic } from '../../utils/haptics';
 
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
 
@@ -51,7 +51,7 @@ export function Button({
 
   const handlePress: PressableProps['onPress'] = (event) => {
     if (haptic) {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+      triggerHaptic('light');
     }
     onPress?.(event);
   };

@@ -1,3 +1,4 @@
+import { useMutation } from '@tanstack/react-query';
 import { apiClient } from './client';
 import {
   LoginPayload,
@@ -98,4 +99,29 @@ export async function recoverPasswordApi(
     return { message: data.message };
   }
   return {};
+}
+
+export interface ChangePasswordPayload {
+  current_password: string;
+  new_password: string;
+}
+
+export interface ChangePasswordResponse {
+  message?: string;
+}
+
+export async function changePasswordApi(
+  payload: ChangePasswordPayload,
+): Promise<ChangePasswordResponse> {
+  const { data } = await apiClient.patch<unknown>('/api/auth/change-password', payload);
+  if (isRecord(data) && typeof data.message === 'string') {
+    return { message: data.message };
+  }
+  return {};
+}
+
+export function useChangePassword() {
+  return useMutation({
+    mutationFn: (payload: ChangePasswordPayload) => changePasswordApi(payload),
+  });
 }

@@ -164,6 +164,10 @@ export default function TrainerTabsLayout() {
         />
         <Tabs.Screen name="ai" options={{ href: null }} />
         <Tabs.Screen name="profile" options={{ href: null }} />
+        <Tabs.Screen
+          name="settings"
+          options={{ href: null, tabBarStyle: { display: "none" } }}
+        />
         <Tabs.Screen name="client/[id]" options={{ href: null }} />
         <Tabs.Screen
           name="chat/[userId]"

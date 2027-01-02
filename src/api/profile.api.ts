@@ -265,3 +265,25 @@ export async function createClientProfileApi(
   const { data } = await apiClient.post<ClientProfile>('/api/profiles/client', payload);
   return data;
 }
+
+export interface DeleteMyAccountPayload {
+  password: string;
+}
+
+export async function deleteMyAccountApi(
+  payload: DeleteMyAccountPayload,
+): Promise<{ message?: string }> {
+  const { data } = await apiClient.delete<unknown>('/api/profiles/me', {
+    data: payload,
+  });
+  if (isRecord(data) && typeof data.message === 'string') {
+    return { message: data.message };
+  }
+  return {};
+}
+
+export function useDeleteMyAccount() {
+  return useMutation({
+    mutationFn: (payload: DeleteMyAccountPayload) => deleteMyAccountApi(payload),
+  });
+}

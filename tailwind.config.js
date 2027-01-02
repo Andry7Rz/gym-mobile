@@ -6,20 +6,19 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        // Tema Claro (Principal — Obsidiana & Naranja)
-        background: '#F6F5F2',
-        card: '#FFFFFF',
-        border: '#E7E5E0',
-        primary: '#141413',
-        secondary: '#6B6963',
-        accent: '#EA580C',
-        // Tema Oscuro (Obsidiana profunda & Naranja vibrante)
-        'dark-background': '#0A1224',
-        'dark-card': '#111C36',
-        'dark-border': '#1F2F52',
-        'dark-primary': '#F4F6FB',
-        'dark-secondary': '#94A3C0',
-        'dark-accent': '#F97316',
+        // Variables dinámicas inyectadas por NativeWind vars() según la paleta activa (5 temas × 2 modos)
+        background: 'rgb(var(--color-background) / <alpha-value>)',
+        card: 'rgb(var(--color-card) / <alpha-value>)',
+        border: 'rgb(var(--color-border) / <alpha-value>)',
+        primary: 'rgb(var(--color-primary) / <alpha-value>)',
+        secondary: 'rgb(var(--color-secondary) / <alpha-value>)',
+        accent: 'rgb(var(--color-accent) / <alpha-value>)',
+        'dark-background': 'rgb(var(--color-dark-background) / <alpha-value>)',
+        'dark-card': 'rgb(var(--color-dark-card) / <alpha-value>)',
+        'dark-border': 'rgb(var(--color-dark-border) / <alpha-value>)',
+        'dark-primary': 'rgb(var(--color-dark-primary) / <alpha-value>)',
+        'dark-secondary': 'rgb(var(--color-dark-secondary) / <alpha-value>)',
+        'dark-accent': 'rgb(var(--color-dark-accent) / <alpha-value>)',
         // Estados compartidos
         success: '#22C55E',
         warning: '#F59E0B',

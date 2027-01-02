@@ -1,27 +1,53 @@
 import { Text, View } from 'react-native';
-import { Dumbbell } from 'lucide-react-native';
+import { useFontScaleMultiplier } from '../../store/settings.store';
+import { useThemeColors } from '../../store/theme.store';
+import { GymLabMark } from '../auth/AthleticHeroIllustration';
 
 type Props = {
   title: string;
   subtitle?: string;
 };
 
-/** Banner de marca para pantallas de autenticación. */
+/** Encabezado sobrio de marca para pantallas de autenticación. */
 export function AuthBanner({ title, subtitle }: Props) {
+  const themeColors = useThemeColors();
+  const fontScale = useFontScaleMultiplier();
+
   return (
-    <View className="overflow-hidden rounded-3xl bg-accent p-6 dark:bg-dark-accent">
-      <View className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10" />
-      <View className="absolute -bottom-12 right-10 h-28 w-28 rounded-full bg-white/10" />
-      <View className="gap-4">
-        <View className="h-12 w-12 items-center justify-center rounded-2xl bg-white/20">
-          <Dumbbell size={24} color="#FFFFFF" />
-        </View>
-        <View className="gap-1">
-          <Text className="text-3xl font-extrabold tracking-tight text-white">{title}</Text>
-          {subtitle ? (
-            <Text className="text-base leading-6 text-white/85">{subtitle}</Text>
-          ) : null}
-        </View>
+    <View className="gap-4">
+      <View className="flex-row items-center gap-2.5">
+        <GymLabMark size={32} />
+        <Text
+          style={{ letterSpacing: -0.3 }}
+          className="text-base font-extrabold text-primary dark:text-dark-primary"
+        >
+          GymLab
+        </Text>
+      </View>
+
+      <View className="gap-1.5">
+        <Text
+          style={{
+            fontSize: Math.round(28 * fontScale),
+            lineHeight: Math.round(34 * fontScale),
+            letterSpacing: -0.5,
+            color: themeColors.textPrimary,
+          }}
+          className="font-extrabold"
+        >
+          {title}
+        </Text>
+        {subtitle ? (
+          <Text
+            style={{
+              fontSize: Math.round(15 * fontScale),
+              lineHeight: Math.round(22 * fontScale),
+              color: themeColors.textSecondary,
+            }}
+          >
+            {subtitle}
+          </Text>
+        ) : null}
       </View>
     </View>
   );

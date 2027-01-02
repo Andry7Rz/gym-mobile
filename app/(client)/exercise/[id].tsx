@@ -1,9 +1,8 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, BackHandler, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { Href, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useEvent } from 'expo';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import * as Haptics from 'expo-haptics';
 import { ArrowLeft, Pause, Play, VideoOff } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useExercise } from '../../../src/api/exercise.queries';
@@ -11,6 +10,8 @@ import { Card } from '../../../src/components/ui/Card';
 import { Skeleton } from '../../../src/components/ui/Skeleton';
 import { Badge } from '../../../src/components/ui/Badge';
 import { useThemeColors } from '../../../src/store/theme.store';
+import { getCachedVideoUri } from '../../../src/utils/cacheManager';
+import { triggerHaptic } from '../../../src/utils/haptics';
 import {
   difficultyInfo,
   formatEnum,
@@ -20,7 +21,19 @@ import {
 
 function VideoHero({ url }: { url: string }) {
   const c = useThemeColors();
-  const player = useVideoPlayer(url, (p) => {
+  const [resolvedUrl, setResolvedUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void getCachedVideoUri(url).then((uri) => {
+      if (active) setResolvedUrl(uri);
+    });
+    return () => {
+      active = false;
+    };
+  }, [url]);
+
+  const player = useVideoPlayer(resolvedUrl ?? url, (p) => {
     p.loop = true;
     p.muted = true;
     p.play();
@@ -53,7 +66,7 @@ function VideoHero({ url }: { url: string }) {
         accessibilityRole="button"
         accessibilityLabel={isPlaying ? 'Pausar' : 'Reproducir'}
         onPress={() => {
-          void Haptics.selectionAsync();
+          triggerHaptic('selection');
           if (isPlaying) player.pause();
           else player.play();
         }}
@@ -109,7 +122,7 @@ export default function ExerciseDetailScreen() {
   ) as Href;
 
   const goBack = useCallback(() => {
-    void Haptics.selectionAsync();
+    triggerHaptic('selection');
     router.navigate(targetRoute);
   }, [targetRoute]);
 

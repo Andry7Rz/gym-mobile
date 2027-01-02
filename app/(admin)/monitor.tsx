@@ -1,6 +1,6 @@
 import { ReactNode, useCallback, useState } from 'react';
 import { Alert, Pressable, RefreshControl, Text, View } from 'react-native';
-import * as Haptics from 'expo-haptics';
+import { useLocalSearchParams } from 'expo-router';
 import { ChevronDown, ChevronUp } from 'lucide-react-native';
 import {
   AdminAiLogItem,
@@ -11,14 +11,16 @@ import {
   useClearAdminCache,
 } from '../../src/api/admin.api';
 import { extractApiErrorMessage } from '../../src/api/client';
+import { AdminReportsTab } from '../../src/components/admin/AdminReportsTab';
 import { Badge } from '../../src/components/ui/Badge';
 import { Button } from '../../src/components/ui/Button';
 import { Card } from '../../src/components/ui/Card';
 import { ScreenContainer } from '../../src/components/ui/ScreenContainer';
 import { Skeleton } from '../../src/components/ui/Skeleton';
-import { ProfileCornerButton } from '../../src/components/ui/UserAvatar';
+import { HeaderCornerActions } from '../../src/components/ui/UserAvatar';
 import { useThemeColors } from '../../src/store/theme.store';
 import { RoleCode } from '../../src/types/auth.types';
+import { triggerHaptic } from '../../src/utils/haptics';
 
 const TAB_NUM = { fontVariant: ['tabular-nums' as const] };
 
@@ -107,6 +109,25 @@ const CACHE_ACTIONS: readonly { prefix: AdminCachePrefix; label: string }[] = [
 
 export default function AdminMonitorScreen() {
   const themeColors = useThemeColors();
+  const params = useLocalSearchParams<{ section?: string; t?: string }>();
+  const paramSection: 'system' | 'reports' | null =
+    params.section === 'reports'
+      ? 'reports'
+      : params.section === 'system'
+        ? 'system'
+        : null;
+  const paramsKey = `${paramSection ?? ''}|${params.t ?? ''}`;
+
+  const [appliedKey, setAppliedKey] = useState(paramsKey);
+  const [section, setSection] = useState<'system' | 'reports'>(
+    paramSection ?? 'system',
+  );
+
+  if (paramsKey !== appliedKey) {
+    setAppliedKey(paramsKey);
+    if (paramSection) setSection(paramSection);
+  }
+
   const dashboardQuery = useAdminDashboard();
   const aiQuery = useAdminAiUsage();
   const clearCacheMutation = useClearAdminCache();
@@ -123,24 +144,20 @@ export default function AdminMonitorScreen() {
   }, [dashboardQuery, aiQuery]);
 
   const handleClear = (prefix: AdminCachePrefix) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+    triggerHaptic('light');
     setCacheNotice(null);
     setPendingPrefix(prefix);
     clearCacheMutation.mutate(
       { prefix },
       {
         onSuccess: (res) => {
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
-            () => undefined,
-          );
+          triggerHaptic('success');
           setCacheNotice(
             `${res.cleared_keys} ${res.cleared_keys === 1 ? 'clave limpiada' : 'claves limpiadas'}`,
           );
         },
         onError: (err) => {
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(
-            () => undefined,
-          );
+          triggerHaptic('error');
           Alert.alert('No se pudo limpiar la caché', extractApiErrorMessage(err));
         },
         onSettled: () => setPendingPrefix(null),
@@ -149,6 +166,7 @@ export default function AdminMonitorScreen() {
   };
 
   const health = dashboardQuery.data?.system_health;
+  const openReportsCount = dashboardQuery.data?.alerts?.open_reports_count ?? 0;
   const ai = aiQuery.data;
   const topUsers = (ai?.top_users ?? []).slice(0, 5);
   const logs = ai?.recent_logs ?? [];
@@ -170,8 +188,76 @@ export default function AdminMonitorScreen() {
         <Text className="text-[26px] font-bold tracking-tight text-primary dark:text-dark-primary">
           Monitor
         </Text>
-        <ProfileCornerButton href="/(admin)/profile" />
+        <HeaderCornerActions
+          profileHref="/(admin)/profile"
+          settingsHref="/(admin)/settings"
+        />
       </View>
+
+      {/* Selector segmentado: Sistema e IA | Reportes */}
+      <View className="flex-row rounded-2xl border border-border bg-card p-1 dark:border-dark-border dark:bg-dark-card">
+        <Pressable
+          accessibilityRole="tab"
+          accessibilityState={{ selected: section === 'system' }}
+          onPress={() => {
+            triggerHaptic('selection');
+            setSection('system');
+          }}
+          className={`min-h-[42px] flex-1 items-center justify-center rounded-xl px-2 ${
+            section === 'system' ? 'bg-accent dark:bg-dark-accent' : ''
+          }`}
+        >
+          <Text
+            className={`text-sm font-bold ${
+              section === 'system'
+                ? 'text-white'
+                : 'text-secondary dark:text-dark-secondary'
+            }`}
+          >
+            Sistema e IA
+          </Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="tab"
+          accessibilityState={{ selected: section === 'reports' }}
+          onPress={() => {
+            triggerHaptic('selection');
+            setSection('reports');
+          }}
+          className={`min-h-[42px] flex-1 flex-row items-center justify-center gap-1.5 rounded-xl px-2 ${
+            section === 'reports' ? 'bg-accent dark:bg-dark-accent' : ''
+          }`}
+        >
+          <Text
+            className={`text-sm font-bold ${
+              section === 'reports'
+                ? 'text-white'
+                : 'text-secondary dark:text-dark-secondary'
+            }`}
+          >
+            Reportes
+          </Text>
+          {openReportsCount > 0 ? (
+            <View
+              className={`rounded-full px-1.5 py-0.5 ${
+                section === 'reports' ? 'bg-white/25' : 'bg-warning'
+              }`}
+            >
+              <Text
+                style={TAB_NUM}
+                className="text-[11px] font-bold text-white"
+              >
+                {openReportsCount > 99 ? '99+' : openReportsCount}
+              </Text>
+            </View>
+          ) : null}
+        </Pressable>
+      </View>
+
+      {section === 'reports' ? (
+        <AdminReportsTab />
+      ) : (
+        <>
 
       {/* Salud del sistema */}
       <View className="gap-2.5">
@@ -342,7 +428,7 @@ export default function AdminMonitorScreen() {
                       accessibilityRole="button"
                       accessibilityState={{ expanded: isOpen }}
                       onPress={() => {
-                        Haptics.selectionAsync().catch(() => undefined);
+                        triggerHaptic('selection');
                         setExpandedLogs((prev) => ({ ...prev, [key]: !isOpen }));
                       }}
                       className="gap-2.5 rounded-2xl border border-border bg-card p-3.5 active:opacity-80 dark:border-dark-border dark:bg-dark-card"
@@ -406,6 +492,8 @@ export default function AdminMonitorScreen() {
           </>
         ) : null}
       </View>
+        </>
+      )}
     </ScreenContainer>
   );
 }
