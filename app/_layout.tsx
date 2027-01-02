@@ -33,6 +33,7 @@ function NavigationGuard() {
       | '/(auth)/complete-profile/goal'
       | '/(client)'
       | '/(trainer)'
+      | '/(admin)'
       | null = null;
 
     if (!isAuthenticated || !user) {
@@ -45,6 +46,15 @@ function NavigationGuard() {
           user.role_code === 'TRN'
             ? '/(auth)/complete-profile/specialty'
             : '/(auth)/complete-profile/goal';
+      }
+    } else if (user.role_code === 'ADM') {
+      // El admin puede abrir el Routine Studio (y el detalle de ejercicio) del grupo (client)
+      // para crear planes oficiales; el resto del grupo (client) lo devuelve al panel.
+      const adminAllowedClientRoute =
+        firstSegment === '(client)' &&
+        (secondSegment === 'routine-studio' || secondSegment === 'exercise');
+      if (firstSegment !== '(admin)' && !adminAllowedClientRoute) {
+        target = '/(admin)';
       }
     } else if (user.role_code === 'CLI') {
       if (firstSegment !== '(client)') {

@@ -32,6 +32,8 @@ export default function RoutineStudioScreen() {
   const c = useThemeColors();
   const userRole = useAuthStore((s) => s.user?.role_code);
   const isTrainer = userRole === 'TRN';
+  const isAdmin = userRole === 'ADM';
+  const isStaff = isTrainer || isAdmin;
   const canPublish = userRole === 'TRN' || userRole === 'ADM';
   const store = useRoutineDraftStore();
   const { draft, mode } = store;
@@ -66,18 +68,22 @@ export default function RoutineStudioScreen() {
       router.replace('/(trainer)/routines');
       return;
     }
+    if (isAdmin) {
+      router.replace('/(admin)/content');
+      return;
+    }
     router.back();
-  }, [isTrainer, store]);
+  }, [isTrainer, isAdmin, store]);
 
   useFocusEffect(
     useCallback(() => {
-      if (!isTrainer) return undefined;
+      if (!isStaff) return undefined;
       const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
         leave();
         return true;
       });
       return () => subscription.remove();
-    }, [isTrainer, leave]),
+    }, [isStaff, leave]),
   );
 
   const onToggleDay = (dow: number) => {
@@ -120,25 +126,27 @@ export default function RoutineStudioScreen() {
       name: draft.name.trim(),
       description: draft.description,
       goal: draft.goal,
-      origin: isTrainer ? ('TRAINER' as const) : draft.origin,
+      origin: isStaff ? ('TRAINER' as const) : draft.origin,
       ...(canPublish ? { is_public: draft.isPublic } : {}),
       days: buildDays(draft),
     };
     try {
       if (mode === 'edit' && store.editingRoutineId !== null) {
         await updateMut.mutateAsync({ id: store.editingRoutineId, payload: payloadBase });
-        if (!isTrainer && store.activate && !store.originalActive) {
+        if (!isStaff && store.activate && !store.originalActive) {
           await activateMut.mutateAsync(store.editingRoutineId);
         }
       } else {
         await createMut.mutateAsync({
           ...payloadBase,
-          activate: isTrainer ? false : store.activate,
+          activate: isStaff ? false : store.activate,
         });
       }
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       store.reset();
-      router.replace(isTrainer ? '/(trainer)/routines' : '/(client)/workouts');
+      router.replace(
+        isTrainer ? '/(trainer)/routines' : isAdmin ? '/(admin)/content' : '/(client)/workouts',
+      );
     } catch (e) {
       Alert.alert('No se pudo guardar', extractApiErrorMessage(e));
     }
@@ -150,7 +158,7 @@ export default function RoutineStudioScreen() {
       keyboardAvoiding
       footer={
         <View className="gap-3">
-          {!isTrainer ? (
+          {!isStaff ? (
             <View className="flex-row items-center justify-between">
               <Text className="text-sm font-semibold text-primary dark:text-dark-primary">
                 Marcar como rutina activa

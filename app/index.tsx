@@ -40,6 +40,10 @@ export default function IndexScreen() {
     );
   }
 
+  if (user.role_code === 'ADM') {
+    return <Redirect href="/(admin)" />;
+  }
+
   if (user.role_code === 'CLI') {
     return <Redirect href="/(client)" />;
   }

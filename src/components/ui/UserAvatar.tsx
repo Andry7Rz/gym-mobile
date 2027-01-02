@@ -106,11 +106,16 @@ export function ProfileCornerSpacer() {
 export function ProfileCornerButton({
   href,
 }: {
-  href?: '/(client)/profile' | '/(trainer)/profile';
+  href?: '/(client)/profile' | '/(trainer)/profile' | '/(admin)/profile';
 } = {}) {
   const user = useAuthStore((s) => s.user);
   const targetHref =
-    href ?? (user?.role_code === 'TRN' ? '/(trainer)/profile' : '/(client)/profile');
+    href ??
+    (user?.role_code === 'ADM'
+      ? '/(admin)/profile'
+      : user?.role_code === 'TRN'
+        ? '/(trainer)/profile'
+        : '/(client)/profile');
 
   const handlePress = () => {
     Haptics.selectionAsync().catch(() => undefined);
